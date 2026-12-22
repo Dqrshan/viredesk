@@ -225,17 +225,53 @@ impl App {
             section(
                 ui,
                 "Connect to a screen",
-                "Paste the invite from the person sharing.",
+                "Enter the eight-digit invite from the person sharing.",
             );
-            let response = ui.add_sized(
-                [ui.available_width(), 34.0],
-                egui::TextEdit::singleline(&mut self.invite_text)
-                    .font(egui::TextStyle::Monospace)
-                    .hint_text("vd1.…")
-                    .char_limit(80),
-            );
-            let enter = response.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
-            if action(ui, "Connect", MINT, false).clicked() || enter {
+            let mut connect = false;
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 3.0;
+                let width = ((ui.available_width() - 116.0) / 8.0).clamp(20.0, 36.0);
+                let mut digits: Vec<char> = self.invite_text.chars().collect();
+                let mut focus_after = None;
+                for index in 0..8 {
+                    if index == 4 {
+                        ui.label("-");
+                    }
+                    let mut digit = digits.get(index).map(char::to_string).unwrap_or_default();
+                    let id = ui.make_persistent_id(("invite-digit", index));
+                    let response = ui.add_sized(
+                        [width, 36.0],
+                        egui::TextEdit::singleline(&mut digit)
+                            .id(id)
+                            .font(egui::TextStyle::Monospace)
+                            .char_limit(32),
+                    );
+                    if response.changed() {
+                        let entered: Vec<char> =
+                            digit.chars().filter(char::is_ascii_digit).collect();
+                        if digits.len() > index {
+                            digits.remove(index);
+                        }
+                        for (offset, c) in entered.iter().take(8 - index).enumerate() {
+                            digits.insert((index + offset).min(digits.len()), *c);
+                        }
+                        digits.truncate(8);
+                        self.invite_text = digits.iter().collect();
+                        if !entered.is_empty() && index + entered.len() < 8 {
+                            focus_after = Some(index + entered.len());
+                        }
+                    }
+                    connect |=
+                        response.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
+                }
+                if let Some(index) = focus_after {
+                    ui.memory_mut(|m| {
+                        m.request_focus(ui.make_persistent_id(("invite-digit", index)))
+                    });
+                }
+                connect |= action(ui, "Connect", MINT, false).clicked();
+            });
+            if connect {
                 self.start(ctx, Role::Viewer);
             }
         });
@@ -299,6 +335,45 @@ impl App {
                     {
                         ui.ctx().copy_text(self.host_invite.clone());
                         self.copied = true;
+                    }
+                });
+            }
+            (Status::VerifyPeer(fingerprint) | Status::WaitingVerification(fingerprint), _) => {
+                let waiting = matches!(self.status, Status::WaitingVerification(_));
+                let grouped = fingerprint
+                    .as_bytes()
+                    .chunks(4)
+                    .map(|part| std::str::from_utf8(part).unwrap())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                title(
+                    ui,
+                    if waiting {
+                        "Waiting for verification"
+                    } else {
+                        "Verify your connection"
+                    },
+                    if waiting {
+                        "The other person must confirm the matching fingerprint."
+                    } else {
+                        "Compare every character with the other person over a trusted channel before continuing."
+                    },
+                );
+                ui.add_space(18.0);
+                card(ui, |ui| {
+                    ui.label(RichText::new("SESSION FINGERPRINT").strong().color(MUTED));
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(grouped).monospace().size(16.0));
+                    ui.add_space(14.0);
+                    if !waiting {
+                        ui.horizontal_wrapped(|ui| {
+                            if action(ui, "They match", VIOLET, true).clicked() {
+                                self.command(Command::Verify);
+                            }
+                            if action(ui, "Cancel", CORAL, false).clicked() {
+                                self.command(Command::Decline);
+                            }
+                        });
                     }
                 });
             }

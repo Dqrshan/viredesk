@@ -1,5 +1,4 @@
 use anyhow::{Context, Result, ensure};
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde::{Deserialize, Serialize};
 use snow::{Builder, HandshakeState, TransportState};
 use url::Url;
@@ -9,42 +8,40 @@ pub const MAX_PACKET: usize = MAX_DATA + 2048;
 const NOISE_LIMIT: usize = 65_535;
 const TAG: usize = 16;
 const CHUNK: usize = NOISE_LIMIT - TAG - 1;
-const INVITE_PREFIX: &str = "vd1.";
-const PATTERN: &str = "Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s";
+const PATTERN: &str = "Noise_NN_25519_ChaChaPoly_BLAKE2s";
 
 #[derive(Clone)]
 pub struct Invite {
     room: [u8; 16],
-    key: [u8; 32],
 }
 
 impl Invite {
     pub fn generate() -> Result<Self> {
-        let mut bytes = [0; 48];
-        getrandom::fill(&mut bytes).map_err(|err| anyhow::anyhow!("Random source: {err}"))?;
-        Ok(Self::from_bytes(bytes))
-    }
-
-    fn from_bytes(bytes: [u8; 48]) -> Self {
-        Self {
-            room: bytes[..16].try_into().unwrap(),
-            key: bytes[16..].try_into().unwrap(),
+        loop {
+            let mut bytes = [0; 4];
+            getrandom::fill(&mut bytes).map_err(|err| anyhow::anyhow!("Random source: {err}"))?;
+            let n = u32::from_be_bytes(bytes);
+            if n < 4_200_000_000 {
+                return Self::parse(&format!("{:08}", n % 100_000_000));
+            }
         }
     }
 
     pub fn encode(&self) -> String {
-        let bytes = [self.room.as_slice(), self.key.as_slice()].concat();
-        format!("{INVITE_PREFIX}{}", URL_SAFE_NO_PAD.encode(bytes))
+        let n = u32::from_be_bytes(self.room[12..].try_into().unwrap());
+        format!("{:04}-{:04}", n / 10_000, n % 10_000)
     }
 
     pub fn parse(text: &str) -> Result<Self> {
-        let code = text
-            .trim()
-            .strip_prefix(INVITE_PREFIX)
-            .context("Expected a VireDesk invite")?;
-        ensure!(code.len() == 64, "The invite is incomplete");
-        let bytes = URL_SAFE_NO_PAD.decode(code).context("Invalid invite")?;
-        Ok(Self::from_bytes(bytes.try_into().unwrap()))
+        let code: String = text.chars().filter(|c| !matches!(c, ' ' | '-')).collect();
+        ensure!(
+            code.len() == 8 && code.bytes().all(|c| c.is_ascii_digit()),
+            "Enter the eight-digit invite code"
+        );
+        let number: u32 = code.parse().context("Invalid invite code")?;
+        let mut room = [0; 16];
+        room[12..].copy_from_slice(&number.to_be_bytes());
+        Ok(Self { room })
     }
 
     pub fn endpoint(&self, relay: &str, role: Role) -> Result<Url> {
@@ -75,9 +72,7 @@ impl Invite {
     }
 
     pub fn handshake(&self, role: Role) -> Result<HandshakeState> {
-        let builder = Builder::new(PATTERN.parse()?)
-            .prologue(b"viredesk/1")?
-            .psk(0, &self.key)?;
+        let builder = Builder::new(PATTERN.parse()?).prologue(b"viredesk/2")?;
         Ok(match role {
             Role::Host => builder.build_responder()?,
             Role::Viewer => builder.build_initiator()?,
@@ -192,7 +187,7 @@ mod tests {
     }
 
     #[test]
-    fn relay_url_excludes_invite_secret() {
+    fn invite_round_trip_and_relay_url() {
         let invite = Invite::generate().unwrap();
         let encoded = invite.encode();
         let parsed = Invite::parse(&encoded).unwrap();
@@ -202,6 +197,9 @@ mod tests {
         assert!(!endpoint.as_str().contains(&encoded));
         assert!(parsed.endpoint("ws://relay.example", Role::Host).is_err());
         assert!(parsed.endpoint("ws://[::1]:8787", Role::Viewer).is_ok());
+        assert_eq!(Invite::parse("0000 - 0023").unwrap().encode(), "0000-0023");
+        assert!(Invite::parse("0000-002x").is_err());
+        assert!(Invite::parse("1234").is_err());
     }
 
     #[test]
@@ -216,15 +214,17 @@ mod tests {
     }
 
     #[test]
-    fn handshake_requires_the_invite_key() {
-        let original = Invite::generate().unwrap();
-        let mut other = original.clone();
-        other.key[0] ^= 1;
-        let mut host = original.handshake(Role::Host).unwrap();
-        let mut viewer = other.handshake(Role::Viewer).unwrap();
+    fn handshake_fingerprints_match() {
+        let invite = Invite::generate().unwrap();
+        let mut host = invite.handshake(Role::Host).unwrap();
+        let mut viewer = invite.handshake(Role::Viewer).unwrap();
         let mut wire = [0; 256];
         let mut plain = [0; 256];
         let n = viewer.write_message(&[], &mut wire).unwrap();
-        assert!(host.read_message(&wire[..n], &mut plain).is_err());
+        host.read_message(&wire[..n], &mut plain).unwrap();
+        let n = host.write_message(&[], &mut wire).unwrap();
+        viewer.read_message(&wire[..n], &mut plain).unwrap();
+        assert_eq!(host.get_handshake_hash(), viewer.get_handshake_hash());
+        assert_eq!(host.get_handshake_hash().len(), 32);
     }
 }

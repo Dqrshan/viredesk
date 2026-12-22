@@ -12,8 +12,9 @@ Free, open-source remote desktop for Linux and Windows. Share your screen, grant
 
 1. Install or extract VireDesk and open it on both devices.
 2. On the host, choose **Create invite** and share the code privately.
-3. On the viewer, paste the code and choose **Connect**.
-4. On the host, choose **Allow view only** or **Allow control**. To control the remote desktop, click inside the viewer. Press **F12** to release input.
+3. On the viewer, enter the code and choose **Connect**.
+4. Compare the complete session fingerprint with each other over a trusted channel. Both people must confirm it matches.
+5. On the host, choose **Allow view only** or **Allow control**. To control the remote desktop, click inside the viewer. Press **F12** to release input.
 
 ## Platform support
 

@@ -37,6 +37,8 @@ pub enum Status {
     Connecting,
     Waiting,
     Authenticating,
+    VerifyPeer(String),
+    WaitingVerification(String),
     Approval,
     DesktopPermission,
     Active(Access),
@@ -44,6 +46,7 @@ pub enum Status {
 }
 
 pub enum Command {
+    Verify,
     Approve(Access),
     Decline,
     Input(Input),
@@ -174,10 +177,45 @@ async fn run(
     .context("The invite expired. Create a new invite to try again.")??;
 
     updates.send(Status::Authenticating);
-    let mut noise = time::timeout(CONNECT_TIMEOUT, authenticate(&mut socket, role, invite))
-        .await
-        .context("Peer authentication timed out")?
-        .context("Could not authenticate the peer")?;
+    let (mut noise, fingerprint) =
+        time::timeout(CONNECT_TIMEOUT, authenticate(&mut socket, role, invite))
+            .await
+            .context("Peer authentication timed out")?
+            .context("Could not authenticate the peer")?;
+    updates.send(Status::VerifyPeer(fingerprint.clone()));
+    let decision = tokio::select! {
+        biased;
+        message = receive(&mut socket) => {
+            // The peer may confirm first, but no desktop access is granted until both confirm.
+            let message = message?;
+            let Message::Binary(wire) = message else { bail!("Peer verification was interrupted") };
+            ensure!(protocol::open(&mut noise, &wire)? == b"verified", "Peer verification was interrupted");
+            true
+        },
+        decision = time::timeout(APPROVAL_TIMEOUT, commands.recv()) => {
+            match decision.context("Peer verification timed out")? {
+                Some(Command::Verify) => false,
+                _ => bail!("Peer verification declined"),
+            }
+        }
+    };
+    if decision {
+        match time::timeout(APPROVAL_TIMEOUT, commands.recv())
+            .await
+            .context("Peer verification timed out")?
+        {
+            Some(Command::Verify) => {}
+            _ => bail!("Peer verification declined"),
+        }
+    }
+    write(&mut socket, &mut noise, b"verified").await?;
+    if !decision {
+        updates.send(Status::WaitingVerification(fingerprint));
+        let peer = time::timeout(APPROVAL_TIMEOUT, read(&mut socket, &mut noise))
+            .await
+            .context("Peer verification timed out")??;
+        ensure!(peer == b"verified", "Peer verification declined");
+    }
     updates.send(Status::Approval);
 
     match role {
@@ -234,7 +272,11 @@ async fn run(
     }
 }
 
-async fn authenticate(socket: &mut Socket, role: Role, invite: Invite) -> Result<TransportState> {
+async fn authenticate(
+    socket: &mut Socket,
+    role: Role,
+    invite: Invite,
+) -> Result<(TransportState, String)> {
     let mut handshake = invite.handshake(role)?;
     let mut out = [0; 128];
     let mut unused = [0; 128];
@@ -252,7 +294,12 @@ async fn authenticate(socket: &mut Socket, role: Role, invite: Invite) -> Result
         let n = handshake.write_message(&[], &mut out)?;
         send(socket, Message::binary(out[..n].to_vec())).await?;
     }
-    Ok(handshake.into_transport_mode()?)
+    let fingerprint = handshake
+        .get_handshake_hash()
+        .iter()
+        .map(|b| format!("{b:02X}"))
+        .collect();
+    Ok((handshake.into_transport_mode()?, fingerprint))
 }
 
 async fn host(

@@ -69,7 +69,7 @@ Enter `ws://127.0.0.1:8787` in both clients. The app only permits plain WebSocke
 
 ## Session privacy
 
-The invite contains a random room identifier and a separate 256-bit shared secret. Only the room identifier is sent to the relay. The Rust clients use the Noise protocol through the `snow` crate to authenticate the peer and encrypt approval, frames, and input. The relay routes encrypted packets and can observe connection metadata such as client addresses, timing, and packet sizes. It does not store desktop frames or input events. Anyone holding the invite can request access, so send it privately and confirm the guest before approval.
+The eight-digit invite identifies a temporary room and is visible to the relay; it is not a secret. Clients establish an encrypted Noise session and display its full fingerprint. Both people must compare every character over a trusted channel and confirm it matches before access can be approved. Do not continue if the fingerprints differ or you cannot independently verify them. The relay can observe connection metadata such as client addresses, timing, and packet sizes. Only approve a guest you recognize.
 
 ## Checks
 
