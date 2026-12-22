@@ -27,3 +27,33 @@ test("pairs a host and viewer, forwards binary packets, and ends both peers", as
   host.close();
   assert.equal((await ended)[0].toString(), "ended");
 });
+
+test("rejects missing hosts, duplicate seats and text messages", async (t) => {
+  const server = createRelay();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const url = `ws://127.0.0.1:${server.address().port}/room/${"b".repeat(32)}`;
+  async function rejected(role, status) {
+    const socket = new WebSocket(`${url}/${role}`);
+    socket.on("error", () => {});
+    const [, response] = await once(socket, "unexpected-response");
+    assert.equal(response.statusCode, status);
+    response.resume();
+    socket.terminate();
+  }
+  await rejected("viewer", 404);
+  const host = new WebSocket(`${url}/host`);
+  t.after(() => host.terminate());
+  await once(host, "message");
+  await rejected("host", 409);
+  const paired = once(host, "message");
+  const viewer = new WebSocket(`${url}/viewer`);
+  t.after(() => viewer.terminate());
+  await once(viewer, "message");
+  await paired;
+  await rejected("viewer", 409);
+  const closed = once(viewer, "close");
+  viewer.send("untrusted text");
+  assert.equal((await closed)[0], 1008);
+});
