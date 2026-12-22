@@ -29,6 +29,17 @@ cargo build --locked --release
 
 Set `VIREDESK_RELAY` to supply the relay URL at launch. The Relay settings field can override it for the current app run.
 
+## Package a release
+
+On an x86-64 Linux build machine, install `dpkg-deb`, `rpmbuild`, `wixl`, `zip`, Flatpak with the Freedesktop 25.08 runtime and SDK, and [appimagetool](https://github.com/AppImage/appimagetool/releases). Supply the Linux and Windows release executables. Build the Linux executable against a glibc 2.35-compatible baseline such as Debian 12.
+
+```sh
+APPIMAGETOOL=/path/to/appimagetool packaging/package-release.sh 0.1.0 \
+  /path/to/viredesk /path/to/viredesk.exe target/packages
+```
+
+The output includes Debian, RPM, AppImage, Flatpak, EXE, MSI, both portable archives, and SHA-256 checksums. The AppImage uses the host’s PipeWire runtime. If FUSE is unavailable, run it with `--appimage-extract-and-run`.
+
 ## Run your own relay
 
 With Node.js 22 or later and a Cloudflare account:

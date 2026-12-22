@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=VireDesk
+Comment=Share your screen or help someone remotely
+Exec=viredesk
+Icon=viredesk
+Terminal=false
+Categories=Network;RemoteAccess;

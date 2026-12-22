@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.dqrshan.viredesk</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>VireDesk</name>
+  <summary>Share a screen or help someone remotely</summary>
+  <description>
+    <p>Share your screen with an invite or connect to a remote computer. The host approves each session and chooses view-only access or keyboard and mouse control.</p>
+  </description>
+  <launchable type="desktop-id">viredesk.desktop</launchable>
+  <url type="homepage">https://github.com/Dqrshan/viredesk</url>
+  <url type="bugtracker">https://github.com/Dqrshan/viredesk/issues</url>
+  <developer id="io.github.dqrshan">
+    <name>VireDesk contributors</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -4,11 +4,13 @@
 
 Free, open-source remote desktop for Linux and Windows. Share your screen, grant keyboard and mouse control, or join in view-only mode. Sessions are end-to-end encrypted and start only after the host approves.
 
-[**Download for Linux x64**](https://github.com/Dqrshan/viredesk/releases/latest/download/viredesk-linux-x64.tar.gz) · [**Download for Windows x64**](https://github.com/Dqrshan/viredesk/releases/latest/download/viredesk-windows-x64.zip) · [All releases](https://github.com/Dqrshan/viredesk/releases)
+[**Installers and portable builds**](https://github.com/Dqrshan/viredesk/releases/latest)
+
+[Linux tar.gz](https://github.com/Dqrshan/viredesk/releases/latest/download/viredesk-linux-x64.tar.gz) · [Windows ZIP](https://github.com/Dqrshan/viredesk/releases/latest/download/viredesk-windows-x64.zip)
 
 ## Start a session
 
-1. Extract the download and open VireDesk on both devices.
+1. Install or extract VireDesk and open it on both devices.
 2. On the host, choose **Create invite** and share the code privately.
 3. On the viewer, paste the code and choose **Connect**.
 4. On the host, choose **Allow view only** or **Allow control**. To control the remote desktop, click inside the viewer. Press **F12** to release input.
