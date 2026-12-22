@@ -8,14 +8,14 @@ use eframe::egui::{
 use crate::protocol::{Access, Input, Invite, PointerButton, Role};
 use crate::session::{Command, Session, Status};
 
-const INK: Color32 = Color32::from_rgb(237, 238, 255);
-const MUTED: Color32 = Color32::from_rgb(161, 169, 199);
-const NIGHT: Color32 = Color32::from_rgb(12, 15, 29);
-const PANEL: Color32 = Color32::from_rgb(21, 25, 45);
-const LINE: Color32 = Color32::from_rgb(53, 58, 89);
-const VIOLET: Color32 = Color32::from_rgb(190, 175, 255);
-const MINT: Color32 = Color32::from_rgb(114, 233, 202);
-const CORAL: Color32 = Color32::from_rgb(255, 171, 184);
+const INK: Color32 = Color32::from_rgb(28, 37, 57);
+const MUTED: Color32 = Color32::from_rgb(91, 102, 126);
+const NIGHT: Color32 = Color32::from_rgb(246, 248, 252);
+const PANEL: Color32 = Color32::from_rgb(255, 255, 255);
+const LINE: Color32 = Color32::from_rgb(218, 224, 235);
+const VIOLET: Color32 = Color32::from_rgb(92, 74, 202);
+const MINT: Color32 = Color32::from_rgb(0, 121, 105);
+const CORAL: Color32 = Color32::from_rgb(176, 55, 75);
 
 pub struct App {
     relay: String,
@@ -30,19 +30,21 @@ pub struct App {
     texture: Option<TextureHandle>,
     active_since: Option<Instant>,
     remote_input: RemoteInput,
+    update_check: std::sync::mpsc::Receiver<semver::Version>,
+    update_available: Option<semver::Version>,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let mut visuals = egui::Visuals::dark();
+        let mut visuals = egui::Visuals::light();
         visuals.override_text_color = Some(INK);
         visuals.panel_fill = NIGHT;
         visuals.extreme_bg_color = NIGHT;
         visuals.selection.bg_fill = Color32::from_rgb(91, 70, 173);
         visuals.widgets.inactive.bg_fill = PANEL;
         visuals.widgets.inactive.weak_bg_fill = PANEL;
-        visuals.widgets.hovered.bg_fill = Color32::from_rgb(46, 46, 79);
-        visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(46, 46, 79);
+        visuals.widgets.hovered.bg_fill = Color32::from_rgb(235, 237, 248);
+        visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(235, 237, 248);
         visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, VIOLET);
         cc.egui_ctx.set_visuals(visuals);
         cc.egui_ctx.style_mut(|style| {
@@ -64,6 +66,8 @@ impl App {
             texture: None,
             active_since: None,
             remote_input: RemoteInput::default(),
+            update_check: crate::update::check(cc.egui_ctx.clone()),
+            update_available: None,
         }
     }
 
@@ -168,9 +172,7 @@ impl App {
             "Remote desktop",
             "Share your screen or connect to someone who invited you.",
         );
-        ui.add_space(16.0);
-        link_map(ui, false);
-        ui.add_space(16.0);
+        ui.add_space(26.0);
         ui.columns(2, |cols| {
             card(&mut cols[0], |ui| {
                 section(
@@ -203,7 +205,15 @@ impl App {
                 }
             });
         });
-        if self.show_relay {
+        ui.add_space(24.0);
+        link_map(ui, false);
+        let mut settings = egui::collapsing_header::CollapsingState::load_with_default_open(
+            ui.ctx(),
+            ui.id().with("relay-settings"),
+            false,
+        );
+        settings.set_open(self.show_relay);
+        settings.show_body_unindented(ui, |ui| {
             ui.add_space(12.0);
             card(ui, |ui| {
                 section(ui, "Relay address", "Both devices must use the same relay.");
@@ -215,7 +225,7 @@ impl App {
                         .char_limit(512),
                 );
             });
-        }
+        });
         if let Some(notice) = &self.notice {
             ui.add_space(4.0);
             ui.label(RichText::new(notice).color(CORAL));
@@ -361,7 +371,7 @@ impl App {
         });
         let (area, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
         let p = ui.painter();
-        p.rect_filled(area, 12, Color32::BLACK);
+        p.rect_filled(area, 12, Color32::from_rgb(233, 237, 244));
         let Some(texture) = &self.texture else {
             p.text(
                 area.center(),
@@ -393,6 +403,9 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        if let Ok(version) = self.update_check.try_recv() {
+            self.update_available = Some(version);
+        }
         self.update_session(ctx);
         egui::TopBottomPanel::top("header")
             .frame(
@@ -408,6 +421,24 @@ impl eframe::App for App {
                     .inner_margin(Margin::symmetric(32, 14)),
             )
             .show(ctx, |ui| {
+                if let Some(version) = &self.update_available {
+                    Frame::new()
+                        .fill(Color32::from_rgb(232, 241, 250))
+                        .corner_radius(10)
+                        .inner_margin(Margin::symmetric(16, 10))
+                        .show(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(
+                                    RichText::new("A newer update is available")
+                                        .strong()
+                                        .color(INK),
+                                );
+                                ui.label(RichText::new(format!("Version {version}")).color(MUTED));
+                                ui.hyperlink_to("View release", crate::update::releases_url());
+                            });
+                        });
+                    ui.add_space(12.0);
+                }
                 if self.role == Some(Role::Viewer) && matches!(self.status, Status::Active(_)) {
                     self.session_view(ui, Role::Viewer);
                 } else {
@@ -425,7 +456,7 @@ impl eframe::App for App {
 }
 
 fn title(ui: &mut egui::Ui, heading: &str, detail: &str) {
-    ui.label(RichText::new(heading).size(43.0).strong());
+    ui.label(RichText::new(heading).size(36.0).strong());
     ui.label(RichText::new(detail).color(MUTED).size(16.0));
 }
 
@@ -478,21 +509,12 @@ fn link_map(ui: &mut egui::Ui, paired: bool) {
         Stroke::new(1.0_f32, LINE),
         StrokeKind::Inside,
     );
-    for y in (12..198).step_by(15) {
-        for x in (12..area.width() as i32).step_by(15) {
-            p.circle_filled(area.min + vec2(x as f32, y as f32), 0.85, LINE);
-        }
-    }
     let center = area.center() - vec2(0.0, 9.0);
     let span = area.width() * 0.30;
     let left = center - vec2(span, 0.0);
     let right = center + vec2(span, 0.0);
     let tint = if paired { MINT } else { VIOLET };
-    for (radius, color) in [
-        (39.0, LINE),
-        (51.0, LINE),
-        (65.0, Color32::from_rgb(37, 40, 65)),
-    ] {
+    for (radius, color) in [(39.0, LINE), (51.0, LINE)] {
         p.circle_stroke(center, radius, Stroke::new(1.0_f32, color));
     }
     for sign in [-1.0, 1.0] {
@@ -526,7 +548,7 @@ fn monitor(p: &egui::Painter, at: Pos2, tint: Color32, label: &str) {
         StrokeKind::Inside,
     );
     let screen = body.shrink(6.0);
-    p.rect_filled(screen, 3, Color32::from_rgb(41, 41, 71));
+    p.rect_filled(screen, 3, Color32::from_rgb(232, 235, 247));
     p.line_segment(
         [body.center_bottom(), body.center_bottom() + vec2(0.0, 9.0)],
         Stroke::new(1.5_f32, tint),

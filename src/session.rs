@@ -31,7 +31,7 @@ const APPROVAL_TIMEOUT: Duration = Duration::from_secs(45);
 const DESKTOP_TIMEOUT: Duration = Duration::from_secs(60);
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(12);
 const PEER_TIMEOUT: Duration = Duration::from_secs(36);
-const FRAME_INTERVAL: Duration = Duration::from_millis(167);
+const FRAME_INTERVAL: Duration = Duration::from_millis(50);
 
 #[derive(Clone, Debug)]
 pub enum Status {
