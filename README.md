@@ -24,6 +24,6 @@ Free, open-source remote desktop for Linux and Windows. Share your screen, grant
 
 On Wayland, approve the monitor in the desktop permission dialog. Control requires the compositor’s RemoteDesktop portal. On GNOME, enable **Allow Remote Interaction** before selecting **Share**.
 
-The included Cloudflare relay is preconfigured. To use your own, see the [build and self-host guide](docs/building.md).
+The Voroa relay in Mumbai is preconfigured. To use your own, see the [build and self-host guide](docs/building.md).
 
 [MIT License](LICENSE)

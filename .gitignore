@@ -1,3 +1,5 @@
 /target/
 /relay/node_modules/
 /relay/.wrangler/
+
+/relay-node/node_modules/

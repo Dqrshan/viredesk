@@ -7,7 +7,7 @@ Use a current stable Rust toolchain and a desktop with working OpenGL support. L
 **Linux (Debian or Ubuntu)**
 
 ```sh
-sudo apt-get install build-essential pkg-config libclang-dev libpipewire-0.3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev
+sudo apt-get install build-essential cmake pkg-config libclang-dev libpipewire-0.3-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev
 cargo build --locked --release
 ./target/release/viredesk
 ```
@@ -15,7 +15,7 @@ cargo build --locked --release
 **Linux (Fedora)**
 
 ```sh
-sudo dnf install gcc pkgconf-pkg-config clang-devel pipewire-devel libxkbcommon-devel wayland-devel mesa-libGL-devel libX11-devel libXcursor-devel libXi-devel libXrandr-devel
+sudo dnf install gcc cmake pkgconf-pkg-config clang-devel pipewire-devel libxkbcommon-devel wayland-devel mesa-libGL-devel libX11-devel libXcursor-devel libXi-devel libXrandr-devel
 cargo build --locked --release
 ./target/release/viredesk
 ```
@@ -40,7 +40,11 @@ APPIMAGETOOL=/path/to/appimagetool packaging/package-release.sh 0.1.0 \
 
 The output includes Debian, RPM, AppImage, Flatpak, EXE, MSI, both portable archives, and SHA-256 checksums. The AppImage uses the host’s PipeWire runtime. If FUSE is unavailable, run it with `--appimage-extract-and-run`.
 
-## Run your own relay
+## Self-host the relay
+
+The Node relay in `relay-node` listens on `PORT` (default 8788) and binds to all interfaces. Run `npm ci` and `npm start` in that directory. Put it behind HTTPS with WebSocket support for remote connections, and use the same `wss://` address on both devices. A single relay process must handle both peers for a session.
+
+## Run your own Cloudflare relay
 
 With Node.js 22 or later and a Cloudflare account:
 

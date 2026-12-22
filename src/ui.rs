@@ -54,7 +54,7 @@ impl App {
         });
         Self {
             relay: std::env::var("VIREDESK_RELAY")
-                .unwrap_or_else(|_| "wss://viredesk-relay.darshanb.workers.dev".into()),
+                .unwrap_or_else(|_| "wss://viredesk.onvoroa.com".into()),
             show_relay: false,
             invite_text: String::new(),
             host_invite: String::new(),
@@ -173,38 +173,16 @@ impl App {
             "Share your screen or connect to someone who invited you.",
         );
         ui.add_space(26.0);
-        ui.columns(2, |cols| {
-            card(&mut cols[0], |ui| {
-                section(
-                    ui,
-                    "Share this screen",
-                    "Send a one-time invite to someone you trust.",
-                );
-                ui.add_space(43.0);
-                if action(ui, "Create invite", VIOLET, true).clicked() {
-                    self.start(&ctx, Role::Host);
-                }
+        if ui.available_width() < 820.0 {
+            self.share_card(ui, &ctx);
+            ui.add_space(12.0);
+            self.connect_card(ui, &ctx);
+        } else {
+            ui.columns(2, |cols| {
+                self.share_card(&mut cols[0], &ctx);
+                self.connect_card(&mut cols[1], &ctx);
             });
-            card(&mut cols[1], |ui| {
-                section(
-                    ui,
-                    "Connect to a screen",
-                    "Paste the invite from the person sharing.",
-                );
-                let response = ui.add_sized(
-                    [ui.available_width(), 34.0],
-                    egui::TextEdit::singleline(&mut self.invite_text)
-                        .font(egui::TextStyle::Monospace)
-                        .hint_text("vd1.…")
-                        .char_limit(80),
-                );
-                let enter =
-                    response.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
-                if action(ui, "Connect", MINT, false).clicked() || enter {
-                    self.start(&ctx, Role::Viewer);
-                }
-            });
-        });
+        }
         ui.add_space(24.0);
         link_map(ui, false);
         let mut settings = egui::collapsing_header::CollapsingState::load_with_default_open(
@@ -226,10 +204,41 @@ impl App {
                 );
             });
         });
-        if let Some(notice) = &self.notice {
-            ui.add_space(4.0);
-            ui.label(RichText::new(notice).color(CORAL));
-        }
+    }
+
+    fn share_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        card(ui, |ui| {
+            section(
+                ui,
+                "Share this screen",
+                "Send a one-time invite to someone you trust.",
+            );
+            ui.add_space(43.0);
+            if action(ui, "Create invite", VIOLET, true).clicked() {
+                self.start(ctx, Role::Host);
+            }
+        });
+    }
+
+    fn connect_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        card(ui, |ui| {
+            section(
+                ui,
+                "Connect to a screen",
+                "Paste the invite from the person sharing.",
+            );
+            let response = ui.add_sized(
+                [ui.available_width(), 34.0],
+                egui::TextEdit::singleline(&mut self.invite_text)
+                    .font(egui::TextStyle::Monospace)
+                    .hint_text("vd1.…")
+                    .char_limit(80),
+            );
+            let enter = response.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
+            if action(ui, "Connect", MINT, false).clicked() || enter {
+                self.start(ctx, Role::Viewer);
+            }
+        });
     }
 
     fn session_view(&mut self, ui: &mut egui::Ui, role: Role) {
@@ -407,6 +416,26 @@ impl eframe::App for App {
             self.update_available = Some(version);
         }
         self.update_session(ctx);
+        if let Some(message) = self.notice.clone() {
+            if message != "Session ended." {
+                let modal = egui::Modal::new(egui::Id::new("session-notice")).show(ctx, |ui| {
+                    ui.set_max_width(420.0);
+                    ui.set_min_width(320.0);
+                    ui.heading("Connection issue");
+                    ui.add_space(8.0);
+                    ui.label(&message);
+                    ui.add_space(8.0);
+
+                    ui.add_space(16.0);
+                    ui.button("Close").clicked()
+                });
+                if modal.inner || modal.should_close() {
+                    self.notice = None;
+                }
+            } else {
+                self.notice = None;
+            }
+        }
         egui::TopBottomPanel::top("header")
             .frame(
                 Frame::new()

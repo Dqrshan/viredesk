@@ -26,7 +26,7 @@ fn main() -> eframe::Result {
                 .with_icon(icon)
                 .with_app_id("viredesk")
                 .with_inner_size([1100.0, 720.0])
-                .with_min_inner_size([740.0, 600.0]),
+                .with_min_inner_size([480.0, 480.0]),
             ..Default::default()
         },
         Box::new(|cc| Ok(Box::new(ui::App::new(cc)))),

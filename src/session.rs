@@ -5,7 +5,6 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail, ensure};
 use eframe::egui;
 use futures_util::{SinkExt, StreamExt};
-use image::{ImageFormat, ImageReader, Limits};
 use snow::TransportState;
 use tokio::{
     net::TcpStream,
@@ -18,7 +17,7 @@ use tokio_tungstenite::{
 };
 use url::Url;
 
-use crate::desktop::{DesktopSession, HostDesktop, MAX_HEIGHT, MAX_WIDTH};
+use crate::desktop::{DesktopSession, HostDesktop, MAX_HEIGHT, MAX_WIDTH, encode_frame};
 use crate::protocol::{
     self, ACCEPT_CONTROL, ACCEPT_VIEW, Access, DECLINE, FRAME, FRAME_RECEIVED, HEARTBEAT, INPUT,
     Input, Invite, MAX_PACKET, Role,
@@ -31,7 +30,7 @@ const APPROVAL_TIMEOUT: Duration = Duration::from_secs(45);
 const DESKTOP_TIMEOUT: Duration = Duration::from_secs(60);
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(12);
 const PEER_TIMEOUT: Duration = Duration::from_secs(36);
-const FRAME_INTERVAL: Duration = Duration::from_millis(50);
+const FRAME_INTERVAL: Duration = Duration::from_millis(32);
 
 #[derive(Clone, Debug)]
 pub enum Status {
@@ -139,6 +138,7 @@ async fn run(
     updates: &Updates,
     desktop: &mut DesktopSession,
 ) -> Result<()> {
+    let low_latency_relay = relay.host_str() != Some("viredesk-relay.darshanb.workers.dev");
     let config = WebSocketConfig::default()
         .max_message_size(Some(MAX_PACKET))
         .max_frame_size(Some(MAX_PACKET))
@@ -213,7 +213,7 @@ async fn run(
             };
             write(&mut socket, &mut noise, &[code]).await?;
             updates.send(Status::Active(access));
-            host(socket, noise, desktop).await
+            host(socket, noise, desktop, low_latency_relay).await
         }
         Role::Viewer => {
             let approval = time::timeout(
@@ -259,14 +259,21 @@ async fn host(
     mut socket: Socket,
     mut noise: TransportState,
     mut desktop: HostDesktop,
+    low_latency_relay: bool,
 ) -> Result<()> {
-    let mut tick = time::interval(FRAME_INTERVAL);
+    let mut tick = time::interval(if low_latency_relay {
+        FRAME_INTERVAL
+    } else {
+        Duration::from_millis(50)
+    });
     tick.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
     let mut heartbeat = time::interval(HEARTBEAT_INTERVAL);
     heartbeat.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
     let mut peer_deadline = time::Instant::now() + PEER_TIMEOUT;
     let mut last_frame = Vec::new();
-    let mut frame_in_flight = false;
+    let mut frames_in_flight = 0usize;
+    let max_in_flight = if low_latency_relay { 3 } else { 1 };
+    let mut encoding = None;
     loop {
         tokio::select! {
             _ = time::sleep_until(peer_deadline) => bail!("Viewer connection timed out"),
@@ -276,7 +283,7 @@ async fn host(
                 peer_deadline = time::Instant::now() + PEER_TIMEOUT;
                 match packet.as_slice() {
                     [HEARTBEAT] => {}
-                    [FRAME_RECEIVED] if frame_in_flight => frame_in_flight = false,
+                    [FRAME_RECEIVED] if frames_in_flight > 0 => frames_in_flight -= 1,
                     [INPUT, body @ ..] if body.len() <= 1024 => {
                         time::timeout(CONNECT_TIMEOUT, desktop.input(serde_json::from_slice(body)?))
                             .await.context("Desktop input timed out")??;
@@ -286,13 +293,19 @@ async fn host(
             }
             _ = tick.tick() => {
                 desktop.check()?;
-                if !frame_in_flight
-                    && let Some(packet) = desktop.frame().context("Screen capture failed")?
-                    && packet != last_frame
+                if frames_in_flight < max_in_flight && encoding.is_none()
+                    && let Some(frame) = desktop.frame().context("Screen capture failed")?
                 {
+                    encoding = Some(tokio::task::spawn_blocking(move || encode_frame(frame)));
+                }
+            }
+            encoded = async { encoding.as_mut().unwrap().await }, if encoding.is_some() => {
+                encoding = None;
+                let packet = encoded.context("Frame encoder stopped")??;
+                if packet != last_frame {
                     write(&mut socket, &mut noise, &packet).await?;
                     last_frame = packet;
-                    frame_in_flight = true;
+                    frames_in_flight += 1;
                 }
             }
         }
@@ -339,23 +352,19 @@ async fn viewer(
 }
 
 fn decode_frame(jpeg: &[u8]) -> Result<egui::ColorImage> {
-    let mut reader = ImageReader::with_format(std::io::Cursor::new(jpeg), ImageFormat::Jpeg);
-    let mut limits = Limits::default();
-    limits.max_image_width = Some(MAX_WIDTH);
-    limits.max_image_height = Some(MAX_HEIGHT);
-    limits.max_alloc = Some(16 * 1024 * 1024);
-    reader.limits(limits);
-    let frame = reader
-        .decode()
-        .context("Invalid screen frame")?
-        .into_rgba8();
+    let header = turbojpeg::read_header(jpeg).context("Invalid screen frame")?;
     ensure!(
-        frame.width() <= MAX_WIDTH && frame.height() <= MAX_HEIGHT,
+        header.width > 0
+            && header.height > 0
+            && header.width <= MAX_WIDTH as usize
+            && header.height <= MAX_HEIGHT as usize,
         "Invalid screen dimensions"
     );
+    let frame = turbojpeg::decompress(jpeg, turbojpeg::PixelFormat::RGBA)
+        .context("Invalid screen frame")?;
     Ok(egui::ColorImage::from_rgba_unmultiplied(
-        [frame.width() as usize, frame.height() as usize],
-        frame.as_raw(),
+        [frame.width, frame.height],
+        &frame.pixels,
     ))
 }
 
@@ -392,4 +401,24 @@ async fn binary(socket: &mut Socket) -> Result<tokio_tungstenite::tungstenite::B
 
 async fn read(socket: &mut Socket, noise: &mut TransportState) -> Result<Vec<u8>> {
     protocol::open(noise, &binary(socket).await?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_old_and_new_jpeg_frames() {
+        let source = image::RgbImage::from_pixel(32, 24, image::Rgb([32, 120, 210]));
+        let mut legacy = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut legacy, 72)
+            .encode_image(&source)
+            .unwrap();
+        assert_eq!(decode_frame(&legacy).unwrap().size, [32, 24]);
+
+        let packet = crate::desktop::encode_frame(source).unwrap();
+        assert_eq!(packet[0], FRAME);
+        assert_eq!(decode_frame(&packet[1..]).unwrap().size, [32, 24]);
+        assert!(decode_frame(&[]).is_err());
+    }
 }
