@@ -16,6 +16,18 @@ export function createRelay() {
     }
   });
   const websocket = new WebSocketServer({ noServer: true, maxPayload: maxPacket });
+  const heartbeat = setInterval(() => {
+    for (const client of websocket.clients) {
+      if (!client.alive) {
+        client.terminate();
+      } else {
+        client.alive = false;
+        client.ping();
+      }
+    }
+  }, 30_000);
+  heartbeat.unref();
+  server.on("close", () => clearInterval(heartbeat));
 
   server.on("upgrade", (request, socket, head) => {
     const match = roomPath.exec(request.url ?? "");
@@ -26,6 +38,10 @@ export function createRelay() {
     const [, id, role] = match;
     const other = role === "host" ? "viewer" : "host";
     const room = rooms.get(id);
+    if (!room && rooms.size >= 128) {
+      socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
+      return;
+    }
     if (room?.[role] || (role === "host" && room?.viewer)) {
       socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
       return;
@@ -38,6 +54,8 @@ export function createRelay() {
       const active = room ?? {};
       rooms.set(id, active);
       active[role] = client;
+      client.alive = true;
+      client.on("pong", () => { client.alive = true; });
       const peer = active[other];
       if (peer) {
         peer.send("paired");
