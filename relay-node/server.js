@@ -1,6 +1,9 @@
 import { createHmac, randomBytes } from "node:crypto";
 import http from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
+import pkg from "./package.json" with { type: "json" };
+
+const { version } = pkg;
 
 const maxPacket = 2 * 1024 * 1024 + 2048;
 const maxBuffered = maxPacket * 2;
@@ -19,7 +22,7 @@ export function createRelay({ log = process.env.RELAY_LOG === "0" ? () => {} : d
   const server = http.createServer((request, response) => {
     if (request.method === "GET" && request.url === "/health") {
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ service: "viredesk-relay", protocol: 1 }));
+      response.end(JSON.stringify({ service: "viredesk-relay", protocol: 1, version, logging: true }));
     } else {
       response.writeHead(404).end();
     }
