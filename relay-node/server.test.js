@@ -5,7 +5,7 @@ import { createRelay } from "./server.js";
 import { WebSocket } from "ws";
 
 test("pairs a host and viewer, forwards binary packets, and ends both peers", async (t) => {
-  const server = createRelay();
+  const server = createRelay({ log() {} });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -29,7 +29,7 @@ test("pairs a host and viewer, forwards binary packets, and ends both peers", as
 });
 
 test("rejects missing hosts, duplicate seats and text messages", async (t) => {
-  const server = createRelay();
+  const server = createRelay({ log() {} });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -56,4 +56,38 @@ test("rejects missing hosts, duplicate seats and text messages", async (t) => {
   const closed = once(viewer, "close");
   viewer.send("untrusted text");
   assert.equal((await closed)[0], 1008);
+});
+
+test("logs why each connection closed without recording rooms or addresses", async (t) => {
+  const events = [];
+  const server = createRelay({ log: (event) => events.push(event) });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const room = "c".repeat(32);
+  const url = `ws://127.0.0.1:${server.address().port}/room/${room}`;
+  const host = new WebSocket(`${url}/host`);
+  t.after(() => host.terminate());
+  await once(host, "message");
+  const paired = once(host, "message");
+  const viewer = new WebSocket(`${url}/viewer`);
+  t.after(() => viewer.terminate());
+  await once(viewer, "message");
+  await paired;
+  const closed = once(viewer, "close");
+  viewer.send(Buffer.alloc(4096));
+  await closed;
+  await once(host, "close");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  const viewerClose = events.find((e) => e.event === "close" && e.role === "viewer");
+  assert.equal(viewerClose.code, 1008);
+  assert.equal(viewerClose.endedBy, "relay");
+  assert.equal(viewerClose.detail, "packet size 4096");
+  assert.equal(viewerClose.bytesIn, 4096);
+  const hostClose = events.find((e) => e.event === "close" && e.role === "host");
+  assert.equal(hostClose.endedBy, "peer");
+  assert.ok(events.filter((e) => e.event === "open").length === 2);
+  const text = JSON.stringify(events);
+  assert.ok(!text.includes(room) && !text.includes("127.0.0.1"));
 });

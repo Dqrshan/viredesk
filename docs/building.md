@@ -64,6 +64,10 @@ The output includes Debian, RPM, AppImage, Flatpak, EXE, MSI, both portable arch
 
 The Node relay in `relay-node` listens on `PORT` (default 8788) and binds to all interfaces. Run `npm ci` and `npm start` in that directory. Put it behind HTTPS with WebSocket support for remote connections, and use the same `wss://` address on both devices. A single relay process must handle both peers for a session.
 
+The relay writes one JSON line per event to stdout: `open`, `rejected` and `close`. Each `close` line records who ended the connection (`client`, `peer`, `relay` or `network`), the WebSocket close code, a short reason, how long it lasted and how much the client sent. Behind Cloudflare it also records the `cf-ray` ID, so you can match a line to Cloudflare's own logs. Rooms are shown as a salted hash that changes on every restart, and no IP addresses are logged. Set `RELAY_LOG=0` to turn logging off.
+
+For example, `"endedBy":"network","code":1006` with no `detail` means the TCP connection was cut without a WebSocket close, by the network or a proxy in front of the relay.
+
 ## Run your own Cloudflare relay
 
 With Node.js 22 or later and a Cloudflare account:
