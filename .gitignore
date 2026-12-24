@@ -3,4 +3,4 @@
 /relay/.wrangler/
 
 /relay-node/node_modules/
-/website/.wrangler/
+.wrangler/
