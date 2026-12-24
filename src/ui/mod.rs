@@ -49,6 +49,8 @@ pub struct App {
     remote_input: RemoteInput,
     hotkeys: Hotkeys,
     fullscreen: bool,
+    /// The connection dropped and the session is rejoining.
+    reconnecting: bool,
     toast: Option<(String, Instant)>,
     title: String,
     update_check: std::sync::mpsc::Receiver<semver::Version>,
@@ -87,6 +89,7 @@ impl App {
             remote_input: RemoteInput::default(),
             hotkeys: Hotkeys::new(cc.egui_ctx.clone()),
             fullscreen: false,
+            reconnecting: false,
             toast: None,
             title: String::new(),
             update_check: crate::update::check(cc.egui_ctx.clone()),
@@ -207,6 +210,7 @@ impl App {
         self.hotkeys.set_capture(false);
         self.host_code.clear();
         self.frames.clear();
+        self.reconnecting = false;
         if self.fullscreen {
             self.fullscreen = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
@@ -237,7 +241,16 @@ impl App {
                     self.end(ctx, Some(reason));
                     return;
                 }
+                Status::Reconnecting => {
+                    self.reconnecting = true;
+                    let mut release = Vec::new();
+                    self.remote_input.release(&mut release);
+                }
                 Status::Active(access) => {
+                    if self.reconnecting {
+                        self.reconnecting = false;
+                        self.toast("Reconnected");
+                    }
                     if let Status::Active(previous) = self.status {
                         // The host changed access during the session.
                         if previous != access && self.role == Some(Role::Viewer) {
@@ -795,7 +808,7 @@ impl App {
             Status::Connecting | Status::Waiting => 0,
             Status::Authenticating | Status::VerifyPeer(_) | Status::WaitingVerification(_) => 1,
             Status::Approval | Status::DesktopPermission => 2,
-            Status::Active(_) | Status::Ended(_) => 3,
+            Status::Active(_) | Status::Reconnecting | Status::Ended(_) => 3,
         };
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 46.0), Sense::hover());
         let painter = ui.painter();
@@ -1090,6 +1103,10 @@ impl App {
                 });
             });
         ui.add_space(10.0);
+        if self.reconnecting {
+            theme::status(ui, theme::LAMP, "Connection dropped. Reconnecting…", true);
+            ui.add_space(6.0);
+        }
         theme::heading(ui, "You’re sharing your screen");
         theme::body(
             ui,
@@ -1164,8 +1181,13 @@ impl App {
             ui.spacing_mut().item_spacing.x = 10.0;
             let (mark, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
             icons::mark(ui.painter(), mark);
-            theme::lamp(ui, theme::GO, false);
-            ui.label(text("Connected", 14.0, Weight::Semibold, theme::GO));
+            if self.reconnecting {
+                theme::lamp(ui, theme::LAMP, true);
+                ui.label(text("Reconnecting…", 14.0, Weight::Semibold, theme::SIGNAL));
+            } else {
+                theme::lamp(ui, theme::GO, false);
+                ui.label(text("Connected", 14.0, Weight::Semibold, theme::GO));
+            }
             let since = self
                 .active_since
                 .map_or(0, |start| start.elapsed().as_secs());
@@ -1337,6 +1359,24 @@ impl App {
             Stroke::new(1.0_f32, theme::LINE_STRONG)
         };
         painter.rect_stroke(image.expand(1.0), 2, edge, StrokeKind::Outside);
+        if self.reconnecting {
+            painter.rect_filled(image, 0, Color32::from_white_alpha(150));
+            let mut child = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(Rect::from_center_size(image.center(), vec2(340.0, 90.0))),
+            );
+            child.vertical_centered(|ui| {
+                theme::spinner(ui, 28.0, theme::SIGNAL);
+                ui.label(text(
+                    "Connection dropped. Reconnecting…",
+                    15.0,
+                    Weight::Semibold,
+                    theme::INK,
+                ));
+                theme::caption(ui, "The picture resumes on its own.");
+            });
+            return;
+        }
         if access == Access::Control {
             let hooked = self.hotkeys.drain();
             let events = self.remote_input.collect(ui, image, area, hooked);
@@ -1603,6 +1643,8 @@ fn friendly(message: &str) -> String {
             .into()
     } else if lower.contains("peer disconnected") {
         "The other person disconnected.".into()
+    } else if lower.contains("lost the connection") {
+        "The connection dropped and couldn’t be restored. Start a new session to continue.".into()
     } else {
         message.to_owned()
     }
