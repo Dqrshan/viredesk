@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VireDesk: free, open-source remote desktop for Linux and Windows</title>
+  <meta name="description" content="Free, open-source alternative to AnyDesk for Windows and Linux. Share your screen with a one-time code, end-to-end encrypted, no account, and nothing is shared until you approve.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="google-site-verification" content="0P8nTPgtzrnXaiW6Tpcj0H_npLaiHWuZ5hw5-tA35Xg">
+  <meta name="author" content="VireDesk contributors">
+  <meta name="application-name" content="VireDesk">
+  <meta name="theme-color" content="#edeff2">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://viredesk.pages.dev/">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VireDesk">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://viredesk.pages.dev/">
+  <meta property="og:title" content="VireDesk: remote help, with your say-so">
+  <meta property="og:description" content="Free, open-source remote desktop for Windows and Linux. End-to-end encrypted, no account, and nothing is shared until you approve.">
+  <meta property="og:image" content="https://viredesk.pages.dev/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="VireDesk: Remote help, with your say-so. An invite code 4821-0937 waiting for a helper.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VireDesk: remote help, with your say-so">
+  <meta name="twitter:description" content="Free, open-source remote desktop for Windows and Linux. End-to-end encrypted, no account, and nothing is shared until you approve.">
+  <meta name="twitter:image" content="https://viredesk.pages.dev/og.png">
+  <meta name="twitter:image:alt" content="VireDesk: Remote help, with your say-so.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://viredesk.pages.dev/#app",
+        "name": "VireDesk",
+        "description": "Free, open-source remote desktop for attended support. Share your screen with a one-time code; the host approves view-only or full control.",
+        "url": "https://viredesk.pages.dev/",
+        "image": "https://viredesk.pages.dev/og.png",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Remote desktop",
+        "operatingSystem": "Windows 10, Windows 11, Linux",
+        "downloadUrl": "https://github.com/Dqrshan/viredesk/releases/latest",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://github.com/Dqrshan/viredesk"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://viredesk.pages.dev/#website",
+        "name": "VireDesk",
+        "url": "https://viredesk.pages.dev/",
+        "inLanguage": "en"
+      }
+    ]
+  }
+  </script>
+
+  <link rel="preload" href="/fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar">
+    <a class="brand" href="/" aria-label="VireDesk home">
+      <img src="/favicon.svg" width="28" height="28" alt="">
+      <span>VireDesk</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#spec">Security</a>
+      <a href="#download">Download</a>
+      <a class="nav-gh" href="https://github.com/Dqrshan/viredesk">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Remote help, <span>with your say-so.</span></h1>
+        <p class="lede">VireDesk is a free, open-source alternative to AnyDesk for Linux and Windows. Share your screen with a one-time code. Nothing is visible until you approve, and you can take control back at any time.</p>
+
+        <div class="cta">
+          <a class="button primary" id="download-primary" href="https://github.com/Dqrshan/viredesk/releases/latest">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg>
+            <span id="download-label">Download VireDesk</span>
+          </a>
+          <div class="cta-meta">
+            <span class="version"><span class="lamp" aria-hidden="true"></span><span id="version">Latest release</span></span>
+            <span id="download-alt">Windows &amp; Linux · <a href="#download">All downloads</a></span>
+          </div>
+        </div>
+      </div>
+
+      <figure class="device" aria-label="A VireDesk session: share a code, verify, approve, then live" data-scene="code">
+        <div class="device-top">
+          <ol class="steps" aria-hidden="true">
+            <li data-step="code"><span>Code</span></li>
+            <li data-step="verify"><span>Verify</span></li>
+            <li data-step="allow"><span>Allow</span></li>
+            <li data-step="live"><span>Live</span></li>
+          </ol>
+        </div>
+        <div class="stage">
+          <div class="scene" data-for="code">
+            <p class="scene-title">Read this code to your helper</p>
+            <div class="lcd">
+              <span class="lcd-label">INVITE CODE</span>
+              <span class="lcd-code" id="code" aria-label="4821-0937">4821-0937</span>
+            </div>
+            <div class="meter"><span></span></div>
+            <p class="status"><span class="lamp pulse" aria-hidden="true"></span>Waiting for your helper</p>
+          </div>
+
+          <div class="scene" data-for="verify">
+            <p class="scene-title">Check you’re connected to the right person</p>
+            <div class="lcd">
+              <span class="lcd-label">SESSION FINGERPRINT</span>
+              <span class="grid">
+                <span>3A18</span><span>F6D4</span><span>B290</span><span>7E5C</span>
+                <span>0C9B</span><span>E471</span><span>52AF</span><span>D836</span>
+              </span>
+            </div>
+            <div class="row">
+              <span class="chip solid" data-target="match"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12.5l5 5L19 7"/></svg>They match</span>
+              <span class="chip outline">They don’t match</span>
+            </div>
+          </div>
+
+          <div class="scene" data-for="allow">
+            <p class="scene-title">Allow access?</p>
+            <div class="tiles">
+              <span class="tile" data-target="view">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>
+                <b>View only</b><small>They see your screen</small>
+              </span>
+              <span class="tile">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5v15l4-3.7 2.8 5.7 2.4-1.1-2.6-5.6H18z"/></svg>
+                <b>Full control</b><small>Mouse and keyboard too</small>
+              </span>
+            </div>
+          </div>
+
+          <div class="scene" data-for="live">
+            <p class="live-chip"><span class="lamp pulse" aria-hidden="true"></span>LIVE <span id="clock">00:00</span></p>
+            <p class="scene-title big">You’re sharing your screen</p>
+            <p class="scene-note">Your helper can see your screen. Stop at any time.</p>
+            <div class="row">
+              <span class="chip stop">Stop sharing</span>
+            </div>
+          </div>
+
+          <svg class="pointer" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3.5v15l4-3.7 2.8 5.7 2.4-1.1-2.6-5.6H18z"/></svg>
+        </div>
+      </figure>
+    </section>
+
+    <section class="how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title">Three steps, both people in the loop</h2>
+      <ol class="how-list">
+        <li>
+          <span class="n">1</span>
+          <h3>Share a code</h3>
+          <p>The person who needs help chooses <em>Share my screen</em> and reads out an 8-digit code. It works once and expires after five minutes.</p>
+        </li>
+        <li>
+          <span class="n">2</span>
+          <h3>Compare the fingerprint</h3>
+          <p>Both screens show the same groups of letters and numbers. Reading them aloud proves nobody else is in the middle.</p>
+        </li>
+        <li>
+          <span class="n">3</span>
+          <h3>Choose what they can do</h3>
+          <p>View only, or full control. Control can be paused without ending the session, and <em>Stop sharing</em> disconnects at once.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="spec" id="spec" aria-labelledby="spec-title">
+      <div class="spec-head">
+        <h2 id="spec-title">Built so the person sharing stays in charge</h2>
+        <p>No account, no background service, nothing listening when the app is closed. The full source is on GitHub.</p>
+      </div>
+      <dl class="sheet">
+        <div><dt>Encryption</dt><dd>End to end, Noise protocol with ChaCha20-Poly1305. The relay forwards only scrambled data.</dd></div>
+        <div><dt>Consent</dt><dd>Both people confirm the fingerprint, then the host approves view only or control.</dd></div>
+        <div><dt>Control</dt><dd>Pause or restore mouse and keyboard mid-session. F12 hands input back to the helper’s own computer.</dd></div>
+        <div><dt>Shortcuts</dt><dd>Ctrl+C, Ctrl+V and other combinations reach the remote computer. On Windows, so do the Windows key and Alt+Tab.</dd></div>
+        <div><dt>Clipboard</dt><dd>Pasted text goes to the remote computer. Text copied there comes back only if the host turns it on.</dd></div>
+        <div><dt>Relay</dt><dd>A relay in Mumbai is set up by default. You can also <a href="https://github.com/Dqrshan/viredesk/blob/main/docs/building.md">run your own</a> with Node.js or Cloudflare Workers.</dd></div>
+        <div><dt>Platforms</dt><dd>Windows x64. Linux x64 on X11 and Wayland (PipeWire).</dd></div>
+        <div><dt>Licence</dt><dd>MIT. Free for personal and commercial use.</dd></div>
+      </dl>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <h2 id="download-title">Download</h2>
+      <p class="download-note"><span id="download-version">The latest release</span> for Windows and Linux. Portable builds run without installing.</p>
+      <div class="dl-groups">
+        <div class="dl" data-os="windows">
+          <h3>Windows <small>x64</small></h3>
+          <ul>
+            <li><a data-asset="VireDesk-{v}-x64.msi" href="https://github.com/Dqrshan/viredesk/releases/latest">Installer <span>.msi</span></a></li>
+            <li><a data-asset="viredesk-windows-x64.exe" href="https://github.com/Dqrshan/viredesk/releases/latest">Portable app <span>.exe</span></a></li>
+            <li><a data-asset="viredesk-windows-x64.zip" href="https://github.com/Dqrshan/viredesk/releases/latest">Portable archive <span>.zip</span></a></li>
+          </ul>
+        </div>
+        <div class="dl" data-os="linux">
+          <h3>Linux <small>x64</small></h3>
+          <ul>
+            <li><a data-asset="VireDesk-{v}-x86_64.AppImage" href="https://github.com/Dqrshan/viredesk/releases/latest">AppImage <span>.AppImage</span></a></li>
+            <li><a data-asset="viredesk_{v}_amd64.deb" href="https://github.com/Dqrshan/viredesk/releases/latest">Debian, Ubuntu <span>.deb</span></a></li>
+            <li><a data-asset="viredesk-{v}-1.x86_64.rpm" href="https://github.com/Dqrshan/viredesk/releases/latest">Fedora, openSUSE <span>.rpm</span></a></li>
+            <li><a data-asset="VireDesk-{v}-x86_64.flatpak" href="https://github.com/Dqrshan/viredesk/releases/latest">Flatpak bundle <span>.flatpak</span></a></li>
+            <li><a data-asset="viredesk-linux-x64.tar.gz" href="https://github.com/Dqrshan/viredesk/releases/latest">Portable archive <span>.tar.gz</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="fineprint">Both computers need the same VireDesk version. Checksums are listed with each <a href="https://github.com/Dqrshan/viredesk/releases/latest">release</a>.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="brand small"><img src="/favicon.svg" width="20" height="20" alt="">VireDesk</span>
+    <span>Open source under the MIT License.</span>
+    <a href="https://github.com/Dqrshan/viredesk">Source</a>
+    <a href="https://github.com/Dqrshan/viredesk/issues">Report a problem</a>
+  </footer>
+</body>
+</html>

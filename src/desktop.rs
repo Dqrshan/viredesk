@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, ensure};
 use enigo::{Axis, Button, Coordinate, Direction, Enigo, Keyboard, Mouse, Settings};
-use image::{RgbImage, codecs::jpeg::JpegEncoder};
+use image::RgbImage;
 
 use crate::protocol::{Access, FRAME, Input, MAX_DATA, PointerButton};
 
@@ -69,7 +69,7 @@ impl HostDesktop {
         }
     }
 
-    pub fn frame(&mut self) -> Result<Option<Vec<u8>>> {
+    pub fn frame(&mut self) -> Result<Option<RgbImage>> {
         let screen = match self {
             Self::Native(desktop) => {
                 let screen = desktop.capture.source.capture()?;
@@ -79,7 +79,7 @@ impl HostDesktop {
             #[cfg(target_os = "linux")]
             Self::Wayland(desktop) => desktop.frame()?,
         };
-        screen.map(encode_frame).transpose()
+        Ok(screen)
     }
 
     pub async fn input(&mut self, input: Input) -> Result<()> {
@@ -122,7 +122,7 @@ impl Capture {
     }
 }
 
-fn encode_frame(screen: RgbImage) -> Result<Vec<u8>> {
+pub fn encode_frame(screen: RgbImage) -> Result<Vec<u8>> {
     let (w, h) = screen.dimensions();
     let factor = (f64::from(MAX_WIDTH) / f64::from(w))
         .min(f64::from(MAX_HEIGHT) / f64::from(h))
@@ -137,7 +137,18 @@ fn encode_frame(screen: RgbImage) -> Result<Vec<u8>> {
         screen
     };
     let mut packet = vec![FRAME];
-    JpegEncoder::new_with_quality(&mut packet, 72).encode_image(&frame)?;
+    let jpeg = turbojpeg::compress(
+        turbojpeg::Image {
+            pixels: frame.as_raw(),
+            width: frame.width() as usize,
+            height: frame.height() as usize,
+            pitch: frame.width() as usize * 3,
+            format: turbojpeg::PixelFormat::RGB,
+        },
+        72,
+        turbojpeg::Subsamp::Sub2x2,
+    )?;
+    packet.extend_from_slice(&jpeg);
     ensure!(
         packet.len() <= MAX_DATA,
         "Screen frame exceeds the packet budget"

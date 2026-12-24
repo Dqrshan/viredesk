@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Source for public/og.png. Render: see website/README.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Barlow"; font-weight: 500; src: url("../public/fonts/barlow-500.woff2"); }
+  @font-face { font-family: "Barlow"; font-weight: 600; src: url("../public/fonts/barlow-600.woff2"); }
+  @font-face { font-family: "BSC"; font-weight: 700; src: url("../public/fonts/barlow-semi-condensed-700.woff2"); }
+  @font-face { font-family: "Plex"; font-weight: 600; src: url("../public/fonts/ibm-plex-mono-600.woff2"); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; }
+  body {
+    background: #edeff2; color: #15181d; font-family: "Barlow";
+    display: grid; grid-template-columns: 1fr 400px; gap: 44px; align-items: center;
+    padding: 0 72px; position: relative; overflow: hidden;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; font: 700 34px/1 "BSC"; letter-spacing: -0.01em; }
+  .brand img { width: 52px; height: 52px; }
+  h1 { margin-top: 40px; font: 700 82px/0.94 "BSC"; letter-spacing: -0.03em; white-space: nowrap; }
+  h1 span { display: block; color: #c9450f; }
+  .facts { margin-top: 34px; display: flex; gap: 12px; font: 600 19px/1 "Barlow"; color: #4f5865; white-space: nowrap; }
+  .facts span::before { content: "·"; margin-right: 12px; color: #c3c9d1; }
+  .facts b { color: #157347; font-weight: 600; }
+  .panel {
+    background: #fff; border: 1px solid #dce0e5; border-radius: 26px; padding: 30px 32px 34px;
+    box-shadow: 0 2px 3px rgba(21,24,29,.06), 0 40px 70px -30px rgba(21,24,29,.32);
+  }
+  .title { font: 600 25px/1.2 "Barlow"; margin-bottom: 20px; }
+  .lcd { background: #e4eae0; border: 1px solid #c4cebe; border-radius: 16px; padding: 18px 22px 20px; }
+  .lcd small { display: block; font: 600 14px/1 "Plex"; letter-spacing: .06em; color: #7c8a76; margin-bottom: 10px; }
+  .lcd strong { font: 600 52px/1 "Plex"; color: #1a2216; letter-spacing: .01em; }
+  .meter { height: 6px; border-radius: 3px; background: rgba(0,0,0,.07); margin: 22px 0 18px; }
+  .meter i { display: block; width: 78%; height: 100%; border-radius: 3px; background: #68707c; }
+  .status { display: flex; align-items: center; gap: 12px; font: 600 20px/1 "Barlow"; color: #c9450f; }
+  .lamp { width: 12px; height: 12px; border-radius: 50%; background: #f25f1c; box-shadow: 0 0 0 6px rgba(242,95,28,.16); }
+  .url { position: absolute; right: 72px; top: 52px; font: 600 18px/1 "Plex"; color: #68707c; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="brand"><img src="../public/favicon.svg" alt="">VireDesk</div>
+    <h1>Remote help, <span>with your say-so.</span></h1>
+    <div class="facts"><b>Free &amp; open source</b><span>End-to-end encrypted</span><span>Windows &amp; Linux</span></div>
+  </div>
+  <div class="panel">
+    <p class="title">Read this code to your helper</p>
+    <div class="lcd"><small>INVITE CODE</small><strong>4821-0937</strong></div>
+    <div class="meter"><i></i></div>
+    <p class="status"><span class="lamp"></span>Waiting for your helper</p>
+  </div>
+  <p class="url">viredesk.pages.dev</p>
+</body>
+</html>
