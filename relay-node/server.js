@@ -1,9 +1,10 @@
 import { createHmac, randomBytes } from "node:crypto";
 import http from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
-import pkg from "./package.json" with { type: "json" };
+import { readFileSync } from "node:fs";
 
-const { version } = pkg;
+// Read without JSON import attributes so older Node versions still start.
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
 const maxPacket = 2 * 1024 * 1024 + 2048;
 const maxBuffered = maxPacket * 2;
