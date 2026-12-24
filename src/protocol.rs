@@ -72,7 +72,7 @@ impl Invite {
     }
 
     pub fn handshake(&self, role: Role) -> Result<HandshakeState> {
-        let builder = Builder::new(PATTERN.parse()?).prologue(b"viredesk/2")?;
+        let builder = Builder::new(PATTERN.parse()?).prologue(b"viredesk/3")?;
         Ok(match role {
             Role::Host => builder.build_responder()?,
             Role::Viewer => builder.build_initiator()?,
@@ -124,6 +124,12 @@ pub const INPUT: u8 = 4;
 pub const DECLINE: u8 = 5;
 pub const HEARTBEAT: u8 = 6;
 pub const FRAME_RECEIVED: u8 = 7;
+/// UTF-8 clipboard text. The viewer sends it before a paste; the host sends it
+/// when it has chosen to share its clipboard.
+pub const CLIPBOARD: u8 = 8;
+/// Host changed the access level during the session. Followed by `ACCEPT_VIEW` or `ACCEPT_CONTROL`.
+pub const ACCESS: u8 = 9;
+pub const MAX_CLIPBOARD: usize = 256 * 1024;
 
 pub fn seal(state: &mut TransportState, data: &[u8]) -> Result<Vec<u8>> {
     ensure!(

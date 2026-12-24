@@ -15,4 +15,11 @@
     <name>VireDesk contributors</name>
   </developer>
   <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.2.0" date="2026-12-24">
+      <description>
+        <p>A redesigned interface and new icon, live control pausing, text clipboard sharing, keyboard shortcut forwarding, full screen, and reaching auto-hiding taskbars at the screen edge.</p>
+      </description>
+    </release>
+  </releases>
 </component>

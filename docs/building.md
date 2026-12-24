@@ -27,7 +27,27 @@ cargo build --locked --release
 .\target\release\viredesk.exe
 ```
 
-Set `VIREDESK_RELAY` to supply the relay URL at launch. The Relay settings field can override it for the current app run.
+Set `VIREDESK_RELAY` to supply the relay URL at launch. Otherwise the app uses the relay saved in **Connection settings**.
+
+### Review UI states in debug builds
+
+Debug builds can open straight into any screen and save a screenshot, which helps when reviewing design changes:
+
+```sh
+VIREDESK_PREVIEW=verify cargo run
+VIREDESK_PREVIEW=viewer VIREDESK_PREVIEW_SIZE=460x760 VIREDESK_SHOT=/tmp/viewer.png cargo run
+```
+
+States: `home`, `code`, `error`, `settings`, `connecting`, `waiting`, `verify`, `wait-verify`, `approval`, `viewer-approval`, `permission`, `live`, `viewer`, `viewer-view`.
+
+### Session test against a local relay
+
+```sh
+(cd relay-node && npm ci && PORT=8788 npm start) &
+VIREDESK_TEST_RELAY=ws://127.0.0.1:8788 cargo test -- --ignored
+```
+
+This test captures the local desktop but never sends input to it.
 
 ## Package a release
 

@@ -17,10 +17,11 @@ use tokio_tungstenite::{
 };
 use url::Url;
 
+use crate::clipboard::HostClipboard;
 use crate::desktop::{DesktopSession, HostDesktop, MAX_HEIGHT, MAX_WIDTH, encode_frame};
 use crate::protocol::{
-    self, ACCEPT_CONTROL, ACCEPT_VIEW, Access, DECLINE, FRAME, FRAME_RECEIVED, HEARTBEAT, INPUT,
-    Input, Invite, MAX_PACKET, Role,
+    self, ACCEPT_CONTROL, ACCEPT_VIEW, ACCESS, Access, CLIPBOARD, DECLINE, FRAME, FRAME_RECEIVED,
+    HEARTBEAT, INPUT, Input, Invite, MAX_CLIPBOARD, MAX_PACKET, Role,
 };
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
@@ -50,6 +51,12 @@ pub enum Command {
     Approve(Access),
     Decline,
     Input(Input),
+    /// Viewer: put this text on the host clipboard before the next paste.
+    Clipboard(String),
+    /// Host: change the guest's access during the session.
+    SetAccess(Access),
+    /// Host: send text copied on this computer to the guest.
+    ShareClipboard(bool),
 }
 
 pub struct Session {
@@ -57,6 +64,7 @@ pub struct Session {
     commands: async_mpsc::Sender<Command>,
     pub events: mpsc::Receiver<Status>,
     pub frame: Arc<Mutex<Option<egui::ColorImage>>>,
+    pub clipboard: Arc<Mutex<Option<String>>>,
 }
 
 impl Session {
@@ -65,10 +73,12 @@ impl Session {
         let (commands, rx) = async_mpsc::channel(128);
         let (status, events) = mpsc::channel();
         let frame = Arc::new(Mutex::new(None));
+        let clipboard = Arc::new(Mutex::new(None));
         let updates = Updates {
             ctx,
             status,
             frame: frame.clone(),
+            clipboard: clipboard.clone(),
         };
         thread::Builder::new()
             .name("viredesk-session".into())
@@ -99,6 +109,7 @@ impl Session {
             commands,
             events,
             frame,
+            clipboard,
         })
     }
 
@@ -119,6 +130,7 @@ struct Updates {
     ctx: egui::Context,
     status: mpsc::Sender<Status>,
     frame: Arc<Mutex<Option<egui::ColorImage>>>,
+    clipboard: Arc<Mutex<Option<String>>>,
 }
 
 impl Updates {
@@ -129,6 +141,11 @@ impl Updates {
 
     fn frame(&self, frame: egui::ColorImage) {
         *self.frame.lock().unwrap() = Some(frame);
+        self.ctx.request_repaint();
+    }
+
+    fn clipboard(&self, text: String) {
+        *self.clipboard.lock().unwrap() = Some(text);
         self.ctx.request_repaint();
     }
 }
@@ -177,11 +194,15 @@ async fn run(
     .context("The invite expired. Create a new invite to try again.")??;
 
     updates.send(Status::Authenticating);
-    let (mut noise, fingerprint) =
-        time::timeout(CONNECT_TIMEOUT, authenticate(&mut socket, role, invite))
-            .await
-            .context("Peer authentication timed out")?
-            .context("Could not authenticate the peer")?;
+    let (mut noise, fingerprint) = time::timeout(
+        CONNECT_TIMEOUT,
+        authenticate(&mut socket, role, invite),
+    )
+    .await
+    .context("Peer authentication timed out")?
+    .context(
+        "Could not authenticate the other device. Make sure both devices run the latest VireDesk",
+    )?;
     updates.send(Status::VerifyPeer(fingerprint.clone()));
     let decision = tokio::select! {
         biased;
@@ -251,7 +272,7 @@ async fn run(
             };
             write(&mut socket, &mut noise, &[code]).await?;
             updates.send(Status::Active(access));
-            host(socket, noise, desktop, low_latency_relay).await
+            host(socket, noise, desktop, commands, access, low_latency_relay).await
         }
         Role::Viewer => {
             let approval = time::timeout(
@@ -306,8 +327,12 @@ async fn host(
     mut socket: Socket,
     mut noise: TransportState,
     mut desktop: HostDesktop,
+    mut commands: async_mpsc::Receiver<Command>,
+    granted: Access,
     low_latency_relay: bool,
 ) -> Result<()> {
+    let mut access = granted;
+    let mut clipboard = (granted == Access::Control).then(HostClipboard::start);
     let mut tick = time::interval(if low_latency_relay {
         FRAME_INTERVAL
     } else {
@@ -331,11 +356,48 @@ async fn host(
                 match packet.as_slice() {
                     [HEARTBEAT] => {}
                     [FRAME_RECEIVED] if frames_in_flight > 0 => frames_in_flight -= 1,
-                    [INPUT, body @ ..] if body.len() <= 1024 => {
+                    // Input that was in flight when control was paused is dropped.
+                    [INPUT, body @ ..] if body.len() <= 1024 => if access == Access::Control {
                         time::timeout(CONNECT_TIMEOUT, desktop.input(serde_json::from_slice(body)?))
                             .await.context("Desktop input timed out")??;
+                    },
+                    [CLIPBOARD, text @ ..] if text.len() <= MAX_CLIPBOARD => {
+                        if access == Access::Control && let Some(clipboard) = &clipboard {
+                            clipboard.set(String::from_utf8(text.to_vec())?).await;
+                        }
                     }
                     _ => bail!("Unexpected viewer packet"),
+                }
+            }
+            command = commands.recv() => match command {
+                Some(Command::SetAccess(next)) if granted == Access::Control && next != access => {
+                    if next == Access::View {
+                        time::timeout(CONNECT_TIMEOUT, desktop.input(Input::ReleaseAll))
+                            .await.context("Desktop input timed out")??;
+                    }
+                    access = next;
+                    let code = match access {
+                        Access::View => ACCEPT_VIEW,
+                        Access::Control => ACCEPT_CONTROL,
+                    };
+                    write(&mut socket, &mut noise, &[ACCESS, code]).await?;
+                }
+                Some(Command::ShareClipboard(enabled)) => {
+                    if let Some(clipboard) = &clipboard {
+                        clipboard.watch(enabled);
+                    }
+                }
+                None => return Ok(()),
+                _ => {}
+            },
+            text = async { clipboard.as_mut().unwrap().changes.recv().await }, if clipboard.is_some() => {
+                match text {
+                    Some(text) => {
+                        let mut packet = vec![CLIPBOARD];
+                        packet.extend_from_slice(text.as_bytes());
+                        write(&mut socket, &mut noise, &packet).await?;
+                    }
+                    None => clipboard = None,
                 }
             }
             _ = tick.tick() => {
@@ -364,7 +426,7 @@ async fn viewer(
     mut noise: TransportState,
     mut commands: async_mpsc::Receiver<Command>,
     updates: &Updates,
-    access: Access,
+    mut access: Access,
 ) -> Result<()> {
     let mut heartbeat = time::interval(HEARTBEAT_INTERVAL);
     heartbeat.set_missed_tick_behavior(time::MissedTickBehavior::Skip);
@@ -379,6 +441,11 @@ async fn viewer(
                     serde_json::to_writer(&mut packet, &input)?;
                     write(&mut socket, &mut noise, &packet).await?;
                 }
+                Some(Command::Clipboard(text)) if access == Access::Control && text.len() <= MAX_CLIPBOARD => {
+                    let mut packet = vec![CLIPBOARD];
+                    packet.extend_from_slice(text.as_bytes());
+                    write(&mut socket, &mut noise, &packet).await?;
+                }
                 None => return Ok(()),
                 _ => {}
             },
@@ -390,6 +457,19 @@ async fn viewer(
                     [FRAME, jpeg @ ..] => {
                         updates.frame(decode_frame(jpeg)?);
                         write(&mut socket, &mut noise, &[FRAME_RECEIVED]).await?;
+                    }
+                    [ACCESS, ACCEPT_VIEW] => {
+                        access = Access::View;
+                        updates.send(Status::Active(access));
+                    }
+                    [ACCESS, ACCEPT_CONTROL] => {
+                        access = Access::Control;
+                        updates.send(Status::Active(access));
+                    }
+                    [CLIPBOARD, text @ ..] if text.len() <= MAX_CLIPBOARD => {
+                        if let Ok(text) = std::str::from_utf8(text) {
+                            updates.clipboard(text.to_owned());
+                        }
                     }
                     _ => bail!("Unexpected host packet"),
                 }
@@ -453,6 +533,72 @@ async fn read(socket: &mut Socket, noise: &mut TransportState) -> Result<Vec<u8>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Full host/viewer session through a local relay, including a live access change.
+    /// Run with `VIREDESK_TEST_RELAY=ws://127.0.0.1:8788 cargo test -- --ignored`.
+    /// It captures this desktop but sends no input.
+    #[test]
+    #[ignore]
+    fn live_session_through_relay() {
+        let Ok(relay) = std::env::var("VIREDESK_TEST_RELAY") else {
+            return;
+        };
+        let wait = |session: &Session, want: &dyn Fn(&Status) -> bool| {
+            let deadline = std::time::Instant::now() + Duration::from_secs(20);
+            loop {
+                let status = session
+                    .events
+                    .recv_timeout(deadline - std::time::Instant::now())
+                    .expect("session status");
+                assert!(!matches!(status, Status::Ended(_)), "{status:?}");
+                if want(&status) {
+                    return status;
+                }
+            }
+        };
+        let ctx = egui::Context::default();
+        let invite = Invite::generate().unwrap();
+        let code = invite.encode();
+        let host = Session::start(
+            ctx.clone(),
+            invite.endpoint(&relay, Role::Host).unwrap(),
+            Role::Host,
+            invite,
+        )
+        .unwrap();
+        wait(&host, &|s| matches!(s, Status::Waiting));
+        let invite = Invite::parse(&code).unwrap();
+        let viewer = Session::start(
+            ctx,
+            invite.endpoint(&relay, Role::Viewer).unwrap(),
+            Role::Viewer,
+            invite,
+        )
+        .unwrap();
+        let Status::VerifyPeer(a) = wait(&host, &|s| matches!(s, Status::VerifyPeer(_))) else {
+            unreachable!()
+        };
+        let Status::VerifyPeer(b) = wait(&viewer, &|s| matches!(s, Status::VerifyPeer(_))) else {
+            unreachable!()
+        };
+        assert_eq!(a, b);
+        assert!(host.send(Command::Verify) && viewer.send(Command::Verify));
+        wait(&host, &|s| matches!(s, Status::Approval));
+        assert!(host.send(Command::Approve(Access::Control)));
+        wait(&viewer, &|s| matches!(s, Status::Active(Access::Control)));
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while viewer.frame.lock().unwrap().is_none() {
+            assert!(std::time::Instant::now() < deadline, "no frame arrived");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(host.send(Command::SetAccess(Access::View)));
+        wait(&viewer, &|s| matches!(s, Status::Active(Access::View)));
+        assert!(host.send(Command::SetAccess(Access::Control)));
+        wait(&viewer, &|s| matches!(s, Status::Active(Access::Control)));
+        // Clipboard sharing is off by default, so nothing may arrive.
+        std::thread::sleep(Duration::from_millis(1600));
+        assert!(viewer.clipboard.lock().unwrap().is_none());
+    }
 
     #[test]
     fn decodes_old_and_new_jpeg_frames() {
