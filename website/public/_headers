@@ -10,3 +10,11 @@
 # Keep preview deployments (<hash>.viredesk.pages.dev) out of search results.
 https://:version.viredesk.pages.dev/*
   X-Robots-Tag: noindex
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/sitemap.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
