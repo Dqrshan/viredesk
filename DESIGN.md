@@ -6,7 +6,7 @@ The visual system for the VireDesk desktop app. Tokens live in `src/ui/theme.rs`
 
 The look borrows from a two-way radio's faceplate: a light grey casing, white panels, an inset green-grey display window for codes and data, and indicator lamps for live state. It is a working tool for a stressful moment, so it stays calm and familiar and keeps its character in a few precise details: the display window, the lamps, and the orange signal colour.
 
-Light theme only.
+Dark mode is the default. Connection settings saves the choice between dark and light. Dark mode pairs a charcoal casing and slate panels with green-tinted displays, bright orange actions and dark labels on filled buttons. The table below lists the light palette.
 
 ## Colour
 
@@ -34,7 +34,7 @@ Orange is reserved for the primary action and live state. Everything else stays 
 
 ## Components
 
-- **Panel:** white, 14 px radius, 1 px `LINE`, a soft 1 px shadow.
+- **Panel:** `FACE` fill, 14 px radius, 1 px `LINE`, a soft 1 px shadow.
 - **Display window:** `LCD` fill with a small mono label in capitals inside it (for example `INVITE CODE`). Used for the code entry, the shared code, the fingerprint and the live timer.
 - **Buttons:** `Primary` (orange), `Dark` (ink), `Secondary` (outlined), `Danger` (red outline), `Stop` (solid red), `Ghost` (toolbar). 32, 40 or 46 px high. Hover darkens over 160 ms, press sinks by half a pixel, keyboard focus draws a 2 px orange ring.
 - **Lamp:** a small glowing dot. Pulses for waiting states and stays steady for settled ones.

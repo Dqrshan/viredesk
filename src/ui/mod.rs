@@ -30,6 +30,7 @@ enum Page {
 }
 
 pub struct App {
+    dark_mode: bool,
     relay: String,
     relay_draft: String,
     page: Page,
@@ -60,7 +61,12 @@ pub struct App {
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let dark_mode = cc
+            .storage
+            .and_then(|storage| eframe::get_value::<bool>(storage, "dark_mode"))
+            .unwrap_or(true);
         theme::install(&cc.egui_ctx);
+        cc.egui_ctx.set_theme(theme::mode(dark_mode));
         let saved_relay = cc
             .storage
             .and_then(|storage| eframe::get_value::<String>(storage, "relay"));
@@ -70,6 +76,7 @@ impl App {
             .unwrap_or_else(|| DEFAULT_RELAY.into());
         #[allow(unused_mut)]
         let mut app = Self {
+            dark_mode,
             relay_draft: relay.clone(),
             relay,
             page: Page::Home,
@@ -329,11 +336,12 @@ impl App {
     // ---------------------------------------------------------------- chrome
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
+        let c = theme::colors(ui);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             let (mark, _) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::hover());
             icons::mark(ui.painter(), mark);
-            ui.label(text("VireDesk", 19.0, Weight::Bold, theme::INK));
+            ui.label(text("VireDesk", 19.0, Weight::Bold, c.ink));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if matches!(self.status, Status::Active(_)) && self.role.is_some() {
                     // The live screen has its own, larger Stop sharing control.
@@ -356,7 +364,7 @@ impl App {
                     let relay = relay_name(&self.relay);
                     let chip = ui
                         .add(
-                            egui::Label::new(text(relay, 13.0, Weight::Medium, theme::TEXT_2))
+                            egui::Label::new(text(relay, 13.0, Weight::Medium, c.text_2))
                                 .sense(Sense::click()),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -366,13 +374,14 @@ impl App {
                         self.page = Page::Settings;
                     }
                     let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
-                    ui.painter().circle_filled(dot.center(), 3.5, theme::GO);
+                    ui.painter().circle_filled(dot.center(), 3.5, c.go);
                 }
             });
         });
     }
 
     fn update_banner(&mut self, ui: &mut egui::Ui) {
+        let c = theme::colors(ui);
         let Some(version) = &self.update_available else {
             return;
         };
@@ -382,7 +391,7 @@ impl App {
         let message = format!("VireDesk {version} is available.");
         let dismissed = theme::banner(ui, Tone::Info, Icon::Refresh, &message, |ui| {
             ui.hyperlink_to(
-                text("Download", 14.0, Weight::Semibold, theme::SIGNAL),
+                text("Download", 14.0, Weight::Semibold, c.signal),
                 crate::update::releases_url(),
             );
         });
@@ -395,6 +404,7 @@ impl App {
     // ------------------------------------------------------------------ home
 
     fn home(&mut self, ui: &mut egui::Ui) {
+        let c = theme::colors(ui);
         let ctx = ui.ctx().clone();
         let wide = ui.available_width() >= 700.0;
         ui.add_space(if wide { 18.0 } else { 6.0 });
@@ -402,7 +412,7 @@ impl App {
             "Get help or give help",
             if wide { 30.0 } else { 26.0 },
             Weight::Semibold,
-            theme::INK,
+            c.ink,
         ));
         theme::body(
             ui,
@@ -418,40 +428,42 @@ impl App {
             ui.add_space(14.0);
         }
 
-        theme::panel().inner_margin(Margin::same(0)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            if wide {
-                let top = ui.cursor().top();
-                ui.columns(2, |columns| {
-                    for (index, column) in columns.iter_mut().enumerate() {
-                        column.with_layout(Layout::top_down(Align::Min), |ui| {
-                            Frame::new().inner_margin(Margin::same(28)).show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                if index == 0 {
-                                    self.share_half(ui, &ctx);
-                                } else {
-                                    self.connect_half(ui, &ctx);
-                                }
+        theme::panel(ui)
+            .inner_margin(Margin::same(0))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                if wide {
+                    let top = ui.cursor().top();
+                    ui.columns(2, |columns| {
+                        for (index, column) in columns.iter_mut().enumerate() {
+                            column.with_layout(Layout::top_down(Align::Min), |ui| {
+                                Frame::new().inner_margin(Margin::same(28)).show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    if index == 0 {
+                                        self.share_half(ui, &ctx);
+                                    } else {
+                                        self.connect_half(ui, &ctx);
+                                    }
+                                });
                             });
-                        });
-                    }
-                });
-                let bottom = ui.min_rect().bottom();
-                let x = ui.min_rect().center().x;
-                ui.painter().line_segment(
-                    [pos2(x, top + 24.0), pos2(x, bottom - 24.0)],
-                    Stroke::new(1.0_f32, theme::LINE),
-                );
-            } else {
-                Frame::new().inner_margin(Margin::same(22)).show(ui, |ui| {
-                    self.share_half(ui, &ctx);
-                });
-                theme::rule(ui);
-                Frame::new().inner_margin(Margin::same(22)).show(ui, |ui| {
-                    self.connect_half(ui, &ctx);
-                });
-            }
-        });
+                        }
+                    });
+                    let bottom = ui.min_rect().bottom();
+                    let x = ui.min_rect().center().x;
+                    ui.painter().line_segment(
+                        [pos2(x, top + 24.0), pos2(x, bottom - 24.0)],
+                        Stroke::new(1.0_f32, c.line),
+                    );
+                } else {
+                    Frame::new().inner_margin(Margin::same(22)).show(ui, |ui| {
+                        self.share_half(ui, &ctx);
+                    });
+                    theme::rule(ui);
+                    Frame::new().inner_margin(Margin::same(22)).show(ui, |ui| {
+                        self.connect_half(ui, &ctx);
+                    });
+                }
+            });
 
         ui.add_space(26.0);
         self.how_it_works(ui, wide);
@@ -459,7 +471,7 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             let (r, _) = ui.allocate_exact_size(Vec2::splat(15.0), Sense::hover());
-            icons::draw(ui.painter(), r, Icon::Lock, theme::TEXT_3);
+            icons::draw(ui.painter(), r, Icon::Lock, c.text_3);
             theme::caption(
                 ui,
                 &format!(
@@ -512,16 +524,13 @@ impl App {
 
     /// The code entry: one text field formatted as 1234-5678 inside a display window.
     fn code_input(&mut self, ui: &mut egui::Ui) -> bool {
+        let c = theme::colors(ui);
         let id = Id::new("invite-code");
         let mut submitted = false;
         let focused = ui.memory(|m| m.has_focus(id));
-        let frame = theme::display().stroke(Stroke::new(
+        let frame = theme::display(ui).stroke(Stroke::new(
             if focused { 2.0_f32 } else { 1.0 },
-            if focused {
-                theme::SIGNAL
-            } else {
-                theme::LCD_EDGE
-            },
+            if focused { c.signal } else { c.lcd_edge },
         ));
         let response = frame
             .show(ui, |ui| {
@@ -536,12 +545,12 @@ impl App {
                 let edit = egui::TextEdit::singleline(&mut shown)
                     .id(id)
                     .font(theme::font(size, Weight::MonoBold))
-                    .text_color(theme::LCD_INK)
+                    .text_color(c.lcd_ink)
                     .hint_text(text(
                         "0000-0000",
                         size,
                         Weight::MonoBold,
-                        theme::LCD_DIM.gamma_multiply(0.55),
+                        c.lcd_dim.gamma_multiply(0.55),
                     ))
                     .frame(false)
                     .margin(Margin::ZERO)
@@ -572,12 +581,8 @@ impl App {
     }
 
     fn how_it_works(&self, ui: &mut egui::Ui, wide: bool) {
-        ui.label(text(
-            "How a session works",
-            15.0,
-            Weight::Semibold,
-            theme::INK,
-        ));
+        let c = theme::colors(ui);
+        ui.label(text("How a session works", 15.0, Weight::Semibold, c.ink));
         ui.add_space(4.0);
         let steps = [
             (
@@ -596,21 +601,18 @@ impl App {
         let draw = |ui: &mut egui::Ui, index: usize, (heading, detail): (&str, &str)| {
             ui.horizontal_top(|ui| {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
-                ui.painter().circle_stroke(
-                    r.center(),
-                    11.0,
-                    Stroke::new(1.5_f32, theme::LINE_STRONG),
-                );
+                ui.painter()
+                    .circle_stroke(r.center(), 11.0, Stroke::new(1.5_f32, c.line_strong));
                 ui.painter().text(
                     r.center(),
                     Align2::CENTER_CENTER,
                     (index + 1).to_string(),
                     theme::font(13.0, Weight::Semibold),
-                    theme::TEXT_2,
+                    c.text_2,
                 );
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
-                    ui.label(text(heading, 14.0, Weight::Semibold, theme::INK));
+                    ui.label(text(heading, 14.0, Weight::Semibold, c.ink));
                     theme::caption(ui, detail);
                 });
             });
@@ -632,6 +634,7 @@ impl App {
     // -------------------------------------------------------------- settings
 
     fn settings(&mut self, ui: &mut egui::Ui) {
+        let c = theme::colors(ui);
         ui.add_space(6.0);
         if Button::new("Back", Kind::Ghost)
             .icon(Icon::Back)
@@ -648,22 +651,18 @@ impl App {
             "Both devices must use the same relay. The relay passes encrypted data between them and cannot see your screen.",
         );
         ui.add_space(16.0);
-        theme::panel().show(ui, |ui| {
+        theme::panel(ui).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(text("Relay address", 15.0, Weight::Semibold, theme::INK));
+            ui.label(text("Relay address", 15.0, Weight::Semibold, c.ink));
             ui.add_space(2.0);
             let check = crate::protocol::Invite::parse("00000000")
                 .and_then(|invite| invite.endpoint(&self.relay_draft, Role::Host));
             let invalid = check.is_err();
             Frame::new()
-                .fill(theme::FACE)
+                .fill(c.face)
                 .stroke(Stroke::new(
                     1.0_f32,
-                    if invalid {
-                        theme::STOP
-                    } else {
-                        theme::LINE_STRONG
-                    },
+                    if invalid { c.stop } else { c.line_strong },
                 ))
                 .corner_radius(8)
                 .inner_margin(Margin::symmetric(12, 9))
@@ -681,7 +680,7 @@ impl App {
             ui.add_space(2.0);
             match &check {
                 Err(error) => {
-                    ui.label(text(format!("{error}"), 13.0, Weight::Medium, theme::STOP));
+                    ui.label(text(format!("{error}"), 13.0, Weight::Medium, c.stop));
                 }
                 Ok(_) if self.relay_draft.trim() == DEFAULT_RELAY => {
                     theme::caption(ui, "Default: Voroa relay in Mumbai, India.");
@@ -714,9 +713,23 @@ impl App {
             });
         });
         ui.add_space(16.0);
-        theme::panel().show(ui, |ui| {
+        theme::panel(ui).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(text("About", 15.0, Weight::Semibold, theme::INK));
+            if theme::switch(
+                ui,
+                &mut self.dark_mode,
+                "Dark mode",
+                "Use dark backgrounds throughout VireDesk.",
+            )
+            .changed()
+            {
+                ui.ctx().set_theme(theme::mode(self.dark_mode));
+            }
+        });
+        ui.add_space(16.0);
+        theme::panel(ui).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(text("About", 15.0, Weight::Semibold, c.ink));
             theme::caption(
                 ui,
                 &format!(
@@ -726,12 +739,7 @@ impl App {
             );
             ui.add_space(4.0);
             ui.hyperlink_to(
-                text(
-                    "Releases and source code",
-                    14.0,
-                    Weight::Semibold,
-                    theme::SIGNAL,
-                ),
+                text("Releases and source code", 14.0, Weight::Semibold, c.signal),
                 crate::update::releases_url(),
             );
         });
@@ -740,12 +748,13 @@ impl App {
     // --------------------------------------------------------------- session
 
     fn session_view(&mut self, ui: &mut egui::Ui, role: Role) {
+        let c = theme::colors(ui);
         let ctx = ui.ctx().clone();
         ui.add_space(8.0);
         self.stepper(ui, role);
         ui.add_space(20.0);
         let status = self.status.clone();
-        theme::panel().inner_margin(Margin::same(if ui.available_width() < 520.0 { 20 } else { 28 })).show(ui, |ui| {
+        theme::panel(ui).inner_margin(Margin::same(if ui.available_width() < 520.0 { 20 } else { 28 })).show(ui, |ui| {
             ui.set_width(ui.available_width());
             match (&status, role) {
                 (Status::Connecting, Role::Host) => {
@@ -774,7 +783,7 @@ impl App {
                         "The other person is choosing whether you can watch their screen or also control it.",
                     );
                     ui.add_space(18.0);
-                    theme::status(ui, theme::LAMP, "Waiting for their answer", true);
+                    theme::status(ui, c.lamp, "Waiting for their answer", true);
                     ui.add_space(10.0);
                     self.countdown(ui, APPROVAL_LIFETIME, "Request expires in");
                 }
@@ -785,7 +794,7 @@ impl App {
                         "Your system is asking which screen to share. Pick one and select Share. On GNOME, also turn on Allow Remote Interaction so your helper can control it.",
                     );
                     ui.add_space(18.0);
-                    theme::status(ui, theme::LAMP, "Waiting for your system’s dialog", true);
+                    theme::status(ui, c.lamp, "Waiting for your system’s dialog", true);
                 }
                 (Status::Active(access), Role::Host) => self.host_live(&ctx, ui, *access),
                 _ => self.working(ui, "Connecting", "One moment."),
@@ -794,12 +803,13 @@ impl App {
         ui.add_space(14.0);
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(Vec2::splat(15.0), Sense::hover());
-            icons::draw(ui.painter(), r, Icon::Lock, theme::TEXT_3);
+            icons::draw(ui.painter(), r, Icon::Lock, c.text_3);
             theme::caption(ui, "End-to-end encrypted");
         });
     }
 
     fn stepper(&self, ui: &mut egui::Ui, role: Role) {
+        let c = theme::colors(ui);
         let labels = match role {
             Role::Host => ["Code", "Verify", "Allow", "Live"],
             Role::Viewer => ["Connect", "Verify", "Permission", "Live"],
@@ -815,60 +825,56 @@ impl App {
         let step = rect.width() / labels.len() as f32;
         let center = |i: usize| pos2(rect.left() + step * (i as f32 + 0.5), rect.top() + 12.0);
         for i in 0..labels.len() - 1 {
-            let color = if i < current {
-                theme::GO
-            } else {
-                theme::LINE_STRONG
-            };
+            let color = if i < current { c.go } else { c.line_strong };
             painter.line_segment(
                 [center(i) + vec2(16.0, 0.0), center(i + 1) - vec2(16.0, 0.0)],
                 Stroke::new(1.5_f32, color),
             );
         }
         for (i, label) in labels.iter().enumerate() {
-            let c = center(i);
+            let point = center(i);
             let (label_color, weight) = if i == current {
-                (theme::INK, Weight::Semibold)
+                (c.ink, Weight::Semibold)
             } else if i < current {
-                (theme::TEXT_2, Weight::Medium)
+                (c.text_2, Weight::Medium)
             } else {
-                (theme::TEXT_3, Weight::Medium)
+                (c.text_3, Weight::Medium)
             };
             if i < current {
-                painter.circle_filled(c, 11.0, theme::GO);
+                painter.circle_filled(point, 11.0, c.go);
                 icons::draw(
                     painter,
-                    Rect::from_center_size(c, Vec2::splat(14.0)),
+                    Rect::from_center_size(point, Vec2::splat(14.0)),
                     Icon::Check,
-                    Color32::WHITE,
+                    c.face,
                 );
             } else if i == current {
                 let fill = if i == labels.len() - 1 {
-                    theme::SIGNAL
+                    c.signal
                 } else {
-                    theme::INK
+                    c.ink
                 };
-                painter.circle_filled(c, 11.0, fill);
+                painter.circle_filled(point, 11.0, fill);
                 painter.text(
-                    c,
+                    point,
                     Align2::CENTER_CENTER,
                     (i + 1).to_string(),
                     theme::font(12.0, Weight::Bold),
-                    Color32::WHITE,
+                    c.face,
                 );
             } else {
-                painter.circle_filled(c, 11.0, theme::FACE);
-                painter.circle_stroke(c, 10.5, Stroke::new(1.0_f32, theme::LINE_STRONG));
+                painter.circle_filled(point, 11.0, c.face);
+                painter.circle_stroke(point, 10.5, Stroke::new(1.0_f32, c.line_strong));
                 painter.text(
-                    c,
+                    point,
                     Align2::CENTER_CENTER,
                     (i + 1).to_string(),
                     theme::font(12.0, Weight::Semibold),
-                    theme::TEXT_3,
+                    c.text_3,
                 );
             }
             painter.text(
-                c + vec2(0.0, 20.0),
+                point + vec2(0.0, 20.0),
                 Align2::CENTER_TOP,
                 *label,
                 theme::font(13.0, weight),
@@ -878,9 +884,10 @@ impl App {
     }
 
     fn working(&self, ui: &mut egui::Ui, heading: &str, detail: &str) {
+        let c = theme::colors(ui);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 14.0;
-            theme::spinner(ui, 28.0, theme::SIGNAL);
+            theme::spinner(ui, 28.0, c.signal);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 theme::title(ui, heading);
@@ -890,12 +897,9 @@ impl App {
     }
 
     fn countdown(&self, ui: &mut egui::Ui, lifetime: Duration, label: &str) {
+        let c = theme::colors(ui);
         let left = lifetime.saturating_sub(self.status_since.elapsed());
-        theme::meter(
-            ui,
-            left.as_secs_f32() / lifetime.as_secs_f32(),
-            theme::TEXT_3,
-        );
+        theme::meter(ui, left.as_secs_f32() / lifetime.as_secs_f32(), c.text_3);
         let secs = left.as_secs();
         let time = if secs >= 60 {
             format!("{}:{:02}", secs / 60, secs % 60)
@@ -907,6 +911,7 @@ impl App {
     }
 
     fn host_waiting(&mut self, ui: &mut egui::Ui) {
+        let c = theme::colors(ui);
         theme::heading(ui, "Read this code to your helper");
         theme::body(
             ui,
@@ -914,7 +919,7 @@ impl App {
         );
         ui.add_space(18.0);
         let narrow = ui.available_width() < 420.0;
-        theme::display()
+        theme::display(ui)
             .inner_margin(Margin::symmetric(20, 16))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -924,7 +929,7 @@ impl App {
                         &self.host_code,
                         if narrow { 34.0 } else { 46.0 },
                         Weight::MonoBold,
-                        theme::LCD_INK,
+                        c.lcd_ink,
                     ));
                 });
             });
@@ -945,11 +950,12 @@ impl App {
                 self.copied_at = Some(Instant::now());
             }
             ui.add_space(8.0);
-            theme::status(ui, theme::LAMP, "Waiting for your helper", true);
+            theme::status(ui, c.lamp, "Waiting for your helper", true);
         });
     }
 
     fn verify(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, fingerprint: &str, waiting: bool) {
+        let c = theme::colors(ui);
         theme::heading(
             ui,
             if waiting {
@@ -967,7 +973,7 @@ impl App {
             },
         );
         ui.add_space(18.0);
-        theme::display()
+        theme::display(ui)
             .inner_margin(Margin::symmetric(20, 16))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -988,7 +994,7 @@ impl App {
                     .spacing(vec2(if size < 16.0 { 14.0 } else { 26.0 }, 8.0))
                     .show(ui, |ui| {
                         for (i, group) in groups.iter().enumerate() {
-                            ui.label(text(*group, size, Weight::MonoBold, theme::LCD_INK));
+                            ui.label(text(*group, size, Weight::MonoBold, c.lcd_ink));
                             if i % 4 == 3 {
                                 ui.end_row();
                             }
@@ -997,7 +1003,7 @@ impl App {
             });
         ui.add_space(18.0);
         if waiting {
-            theme::status(ui, theme::LAMP, "Waiting for them to confirm", true);
+            theme::status(ui, c.lamp, "Waiting for them to confirm", true);
             ui.add_space(8.0);
             self.countdown(ui, APPROVAL_LIFETIME, "Time left");
         } else {
@@ -1081,30 +1087,31 @@ impl App {
     }
 
     fn host_live(&mut self, ctx: &egui::Context, ui: &mut egui::Ui, access: Access) {
+        let c = theme::colors(ui);
         let since = self
             .active_since
             .map_or(0, |start| start.elapsed().as_secs());
         ctx.request_repaint_after(Duration::from_secs(1));
         Frame::new()
-            .fill(theme::LCD)
-            .stroke(Stroke::new(1.0_f32, theme::LCD_EDGE))
+            .fill(c.lcd)
+            .stroke(Stroke::new(1.0_f32, c.lcd_edge))
             .corner_radius(6)
             .inner_margin(Margin::symmetric(10, 5))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    theme::lamp(ui, theme::LAMP, true);
+                    theme::lamp(ui, c.lamp, true);
                     ui.label(text(
                         format!("LIVE  {:02}:{:02}", since / 60, since % 60),
                         13.0,
                         Weight::MonoBold,
-                        theme::LCD_INK,
+                        c.lcd_ink,
                     ));
                 });
             });
         ui.add_space(10.0);
         if self.reconnecting {
-            theme::status(ui, theme::LAMP, "Connection dropped. Reconnecting…", true);
+            theme::status(ui, c.lamp, "Connection dropped. Reconnecting…", true);
             ui.add_space(6.0);
         }
         theme::heading(ui, "You’re sharing your screen");
@@ -1175,6 +1182,7 @@ impl App {
     // ---------------------------------------------------------------- viewer
 
     fn viewer_toolbar(&mut self, ui: &mut egui::Ui, access: Access) {
+        let c = theme::colors(ui);
         let ctx = ui.ctx().clone();
         let narrow = ui.available_width() < 720.0;
         ui.horizontal(|ui| {
@@ -1182,11 +1190,11 @@ impl App {
             let (mark, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
             icons::mark(ui.painter(), mark);
             if self.reconnecting {
-                theme::lamp(ui, theme::LAMP, true);
-                ui.label(text("Reconnecting…", 14.0, Weight::Semibold, theme::SIGNAL));
+                theme::lamp(ui, c.lamp, true);
+                ui.label(text("Reconnecting…", 14.0, Weight::Semibold, c.signal));
             } else {
-                theme::lamp(ui, theme::GO, false);
-                ui.label(text("Connected", 14.0, Weight::Semibold, theme::GO));
+                theme::lamp(ui, c.go, false);
+                ui.label(text("Connected", 14.0, Weight::Semibold, c.go));
             }
             let since = self
                 .active_since
@@ -1195,7 +1203,7 @@ impl App {
                 format!("{:02}:{:02}", since / 60, since % 60),
                 13.0,
                 Weight::Mono,
-                theme::TEXT_2,
+                c.text_2,
             ));
             if !narrow && let Some(texture) = &self.texture {
                 let [w, h] = texture.size();
@@ -1203,7 +1211,7 @@ impl App {
                     format!("{w}×{h}  ·  {} fps", self.frames.len()),
                     13.0,
                     Weight::Mono,
-                    theme::TEXT_3,
+                    c.text_3,
                 ));
             }
             ctx.request_repaint_after(Duration::from_secs(1));
@@ -1248,14 +1256,9 @@ impl App {
                             ];
                             for (label, keys) in chords {
                                 let item = ui.add(
-                                    egui::Button::new(text(
-                                        label,
-                                        14.0,
-                                        Weight::Medium,
-                                        theme::INK,
-                                    ))
-                                    .frame(false)
-                                    .min_size(vec2(0.0, 30.0)),
+                                    egui::Button::new(text(label, 14.0, Weight::Medium, c.ink))
+                                        .frame(false)
+                                        .min_size(vec2(0.0, 30.0)),
                                 );
                                 if item.clicked() {
                                     for event in chord(keys) {
@@ -1268,10 +1271,10 @@ impl App {
                 }
                 ui.add_space(8.0);
                 let (fill, ink, icon, label) = match (access, self.remote_input.active) {
-                    (Access::View, _) => (theme::INSET, theme::TEXT_2, Icon::Eye, "View only"),
+                    (Access::View, _) => (c.inset, c.text_2, Icon::Eye, "View only"),
                     (Access::Control, true) => (
-                        theme::SIGNAL_SOFT,
-                        theme::SIGNAL,
+                        c.signal_soft,
+                        c.signal,
                         Icon::Pointer,
                         if narrow {
                             "F12 releases"
@@ -1280,8 +1283,8 @@ impl App {
                         },
                     ),
                     (Access::Control, false) => (
-                        theme::INSET,
-                        theme::TEXT_2,
+                        c.inset,
+                        c.text_2,
                         Icon::Pointer,
                         if narrow {
                             "Click to control"
@@ -1308,6 +1311,7 @@ impl App {
     }
 
     fn viewer(&mut self, ui: &mut egui::Ui, access: Access) {
+        let c = theme::colors(ui);
         let ctx = ui.ctx().clone();
         let focused = ui.input(|input| input.focused);
         self.hotkeys
@@ -1320,12 +1324,12 @@ impl App {
                 UiBuilder::new().max_rect(Rect::from_center_size(area.center(), vec2(320.0, 60.0))),
             );
             child.vertical_centered(|ui| {
-                theme::spinner(ui, 28.0, theme::SIGNAL);
+                theme::spinner(ui, 28.0, c.signal);
                 ui.label(text(
                     "Waiting for the first picture…",
                     15.0,
                     Weight::Medium,
-                    theme::TEXT_2,
+                    c.text_2,
                 ));
             });
             return;
@@ -1354,24 +1358,24 @@ impl App {
             Color32::WHITE,
         );
         let edge = if access == Access::Control && self.remote_input.active {
-            Stroke::new(2.0_f32, theme::SIGNAL)
+            Stroke::new(2.0_f32, c.signal)
         } else {
-            Stroke::new(1.0_f32, theme::LINE_STRONG)
+            Stroke::new(1.0_f32, c.line_strong)
         };
         painter.rect_stroke(image.expand(1.0), 2, edge, StrokeKind::Outside);
         if self.reconnecting {
-            painter.rect_filled(image, 0, Color32::from_white_alpha(150));
+            painter.rect_filled(image, 0, c.face.gamma_multiply(0.85));
             let mut child = ui.new_child(
                 UiBuilder::new()
                     .max_rect(Rect::from_center_size(image.center(), vec2(340.0, 90.0))),
             );
             child.vertical_centered(|ui| {
-                theme::spinner(ui, 28.0, theme::SIGNAL);
+                theme::spinner(ui, 28.0, c.signal);
                 ui.label(text(
                     "Connection dropped. Reconnecting…",
                     15.0,
                     Weight::Semibold,
-                    theme::INK,
+                    c.ink,
                 ));
                 theme::caption(ui, "The picture resumes on its own.");
             });
@@ -1392,6 +1396,7 @@ impl App {
     // ----------------------------------------------------------------- toast
 
     fn show_toast(&mut self, ctx: &egui::Context) {
+        let c = theme::palette(self.dark_mode);
         let Some((message, at)) = &self.toast else {
             return;
         };
@@ -1408,7 +1413,7 @@ impl App {
             .interactable(false)
             .show(ctx, |ui| {
                 Frame::new()
-                    .fill(theme::INK.gamma_multiply(fade))
+                    .fill(c.ink.gamma_multiply(fade))
                     .corner_radius(10)
                     .inner_margin(Margin::symmetric(16, 10))
                     .shadow(egui::Shadow {
@@ -1422,7 +1427,7 @@ impl App {
                             message.as_str(),
                             14.0,
                             Weight::Medium,
-                            Color32::WHITE.gamma_multiply(fade),
+                            c.face.gamma_multiply(fade),
                         ));
                     });
             });
@@ -1432,6 +1437,7 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        let c = theme::palette(self.dark_mode);
         #[cfg(debug_assertions)]
         capture_for_review(ctx);
         if let Ok(version) = self.update_check.try_recv() {
@@ -1450,8 +1456,8 @@ impl eframe::App for App {
             egui::TopBottomPanel::top("viewer-toolbar")
                 .frame(
                     Frame::new()
-                        .fill(theme::FACE)
-                        .stroke(Stroke::new(1.0_f32, theme::LINE))
+                        .fill(c.face)
+                        .stroke(Stroke::new(1.0_f32, c.line))
                         .inner_margin(Margin::symmetric(14, 8)),
                 )
                 .show(ctx, |ui| self.viewer_toolbar(ui, access));
@@ -1459,7 +1465,7 @@ impl eframe::App for App {
                 egui::CentralPanel::default()
                     .frame(
                         Frame::new()
-                            .fill(Color32::from_rgb(222, 225, 230))
+                            .fill(c.viewer)
                             .inner_margin(Margin::same(if self.fullscreen { 0 } else { 12 })),
                     )
                     .show(ctx, |ui| self.viewer(ui, access));
@@ -1471,7 +1477,7 @@ impl eframe::App for App {
         egui::TopBottomPanel::top("top-bar")
             .frame(
                 Frame::new()
-                    .fill(theme::CASING)
+                    .fill(c.casing)
                     .inner_margin(Margin::symmetric(24, 14)),
             )
             .show_separator_line(false)
@@ -1479,7 +1485,7 @@ impl eframe::App for App {
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
-                    .fill(theme::CASING)
+                    .fill(c.casing)
                     .inner_margin(Margin::symmetric(0, 0)),
             )
             .show(ctx, |ui| {
@@ -1514,6 +1520,7 @@ impl eframe::App for App {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        eframe::set_value(storage, "dark_mode", &self.dark_mode);
         eframe::set_value(storage, "relay", &self.relay);
     }
 }
@@ -1556,8 +1563,9 @@ fn choice_tile(
     heading: &str,
     detail: &str,
 ) -> egui::Response {
+    let c = theme::colors(ui);
     let response = Frame::new()
-        .fill(theme::FACE)
+        .fill(c.face)
         .corner_radius(12)
         .inner_margin(Margin::same(18))
         .show(ui, |ui| {
@@ -1565,16 +1573,16 @@ fn choice_tile(
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
-                ui.painter().rect_filled(r, 9, theme::INSET);
+                ui.painter().rect_filled(r, 9, c.inset);
                 icons::draw(
                     ui.painter(),
                     Rect::from_center_size(r.center(), Vec2::splat(20.0)),
                     icon,
-                    theme::INK,
+                    c.ink,
                 );
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 3.0;
-                    ui.label(text(heading, 16.0, Weight::Semibold, theme::INK));
+                    ui.label(text(heading, 16.0, Weight::Semibold, c.ink));
                     theme::caption(ui, detail);
                 });
             });
@@ -1583,12 +1591,9 @@ fn choice_tile(
     let response = ui.interact(response.rect, response.id.with("tile"), Sense::click());
     let hover = ui.ctx().animate_bool(response.id, response.hovered());
     let stroke = if response.has_focus() {
-        Stroke::new(2.0_f32, theme::SIGNAL)
+        Stroke::new(2.0_f32, c.signal)
     } else {
-        Stroke::new(
-            1.0 + hover,
-            theme::lerp(theme::LINE_STRONG, theme::SIGNAL, hover),
-        )
+        Stroke::new(1.0 + hover, theme::lerp(c.line_strong, c.signal, hover))
     };
     ui.painter()
         .rect_stroke(response.rect, 12, stroke, StrokeKind::Inside);
