@@ -1,6 +1,6 @@
 //! Visual tokens, fonts and the small widget kit every screen is built from.
 //!
-//! The look borrows from a two-way radio's faceplate: light casing, white
+//! The look borrows from a two-way radio's faceplate: layered casing, raised
 //! panels, an inset display window for codes and fingerprints, and indicator
 //! lamps for live state. Orange is reserved for the primary action and "live".
 
@@ -14,28 +14,105 @@ use eframe::egui::{
 
 use super::icons::{self, Icon};
 
-pub const CASING: Color32 = Color32::from_rgb(237, 239, 242);
-pub const FACE: Color32 = Color32::WHITE;
-pub const INSET: Color32 = Color32::from_rgb(245, 246, 248);
-pub const LINE: Color32 = Color32::from_rgb(220, 224, 229);
-pub const LINE_STRONG: Color32 = Color32::from_rgb(195, 201, 209);
-pub const INK: Color32 = Color32::from_rgb(21, 24, 29);
-pub const TEXT_2: Color32 = Color32::from_rgb(79, 88, 101);
-pub const TEXT_3: Color32 = Color32::from_rgb(104, 112, 124);
+pub struct Palette {
+    pub casing: Color32,
+    pub face: Color32,
+    pub inset: Color32,
+    pub line: Color32,
+    pub line_strong: Color32,
+    pub ink: Color32,
+    pub text_2: Color32,
+    pub text_3: Color32,
+    pub signal: Color32,
+    pub signal_hover: Color32,
+    pub signal_soft: Color32,
+    pub lamp: Color32,
+    pub go: Color32,
+    pub stop: Color32,
+    pub stop_soft: Color32,
+    pub lcd: Color32,
+    pub lcd_edge: Color32,
+    pub lcd_ink: Color32,
+    pub lcd_dim: Color32,
+    pub selection: Color32,
+    pub ink_hover: Color32,
+    pub stop_hover: Color32,
+    pub danger_edge: Color32,
+    pub viewer: Color32,
+    pub hover: Color32,
+}
 
-pub const SIGNAL: Color32 = Color32::from_rgb(201, 69, 15);
-pub const SIGNAL_HOVER: Color32 = Color32::from_rgb(178, 59, 11);
-pub const SIGNAL_SOFT: Color32 = Color32::from_rgb(253, 238, 230);
-pub const LAMP: Color32 = Color32::from_rgb(242, 95, 28);
+const LIGHT: Palette = Palette {
+    casing: Color32::from_rgb(237, 239, 242),
+    face: Color32::WHITE,
+    inset: Color32::from_rgb(245, 246, 248),
+    line: Color32::from_rgb(220, 224, 229),
+    line_strong: Color32::from_rgb(195, 201, 209),
+    ink: Color32::from_rgb(21, 24, 29),
+    text_2: Color32::from_rgb(79, 88, 101),
+    text_3: Color32::from_rgb(104, 112, 124),
+    signal: Color32::from_rgb(201, 69, 15),
+    signal_hover: Color32::from_rgb(178, 59, 11),
+    signal_soft: Color32::from_rgb(253, 238, 230),
+    lamp: Color32::from_rgb(242, 95, 28),
+    go: Color32::from_rgb(21, 115, 71),
+    stop: Color32::from_rgb(180, 35, 48),
+    stop_soft: Color32::from_rgb(251, 231, 233),
+    lcd: Color32::from_rgb(228, 234, 224),
+    lcd_edge: Color32::from_rgb(196, 206, 190),
+    lcd_ink: Color32::from_rgb(26, 34, 22),
+    lcd_dim: Color32::from_rgb(124, 138, 118),
+    selection: Color32::from_rgb(250, 214, 196),
+    ink_hover: Color32::from_rgb(45, 50, 58),
+    stop_hover: Color32::from_rgb(154, 28, 40),
+    danger_edge: Color32::from_rgb(226, 170, 176),
+    viewer: Color32::from_rgb(222, 225, 230),
+    hover: Color32::from_black_alpha(14),
+};
 
-pub const GO: Color32 = Color32::from_rgb(21, 115, 71);
-pub const STOP: Color32 = Color32::from_rgb(180, 35, 48);
-pub const STOP_SOFT: Color32 = Color32::from_rgb(251, 231, 233);
+const DARK: Palette = Palette {
+    casing: Color32::from_rgb(17, 21, 27),
+    face: Color32::from_rgb(28, 34, 43),
+    inset: Color32::from_rgb(41, 51, 64),
+    line: Color32::from_rgb(51, 62, 75),
+    line_strong: Color32::from_rgb(87, 103, 120),
+    ink: Color32::from_rgb(242, 245, 250),
+    text_2: Color32::from_rgb(197, 206, 218),
+    text_3: Color32::from_rgb(161, 175, 192),
+    signal: Color32::from_rgb(255, 139, 84),
+    signal_hover: Color32::from_rgb(255, 165, 119),
+    signal_soft: Color32::from_rgb(68, 44, 33),
+    lamp: Color32::from_rgb(255, 112, 46),
+    go: Color32::from_rgb(96, 219, 162),
+    stop: Color32::from_rgb(255, 128, 139),
+    stop_soft: Color32::from_rgb(69, 36, 46),
+    lcd: Color32::from_rgb(16, 31, 28),
+    lcd_edge: Color32::from_rgb(64, 89, 81),
+    lcd_ink: Color32::from_rgb(214, 246, 223),
+    lcd_dim: Color32::from_rgb(153, 187, 169),
+    selection: Color32::from_rgb(112, 65, 37),
+    ink_hover: Color32::from_rgb(212, 220, 231),
+    stop_hover: Color32::from_rgb(255, 161, 170),
+    danger_edge: Color32::from_rgb(145, 69, 82),
+    viewer: Color32::from_rgb(9, 12, 17),
+    hover: Color32::from_rgba_premultiplied(22, 22, 22, 22),
+};
 
-pub const LCD: Color32 = Color32::from_rgb(228, 234, 224);
-pub const LCD_EDGE: Color32 = Color32::from_rgb(196, 206, 190);
-pub const LCD_INK: Color32 = Color32::from_rgb(26, 34, 22);
-pub const LCD_DIM: Color32 = Color32::from_rgb(124, 138, 118);
+pub fn colors(ui: &Ui) -> &'static Palette {
+    palette(ui.visuals().dark_mode)
+}
+
+pub fn palette(dark: bool) -> &'static Palette {
+    if dark { &DARK } else { &LIGHT }
+}
+
+pub fn mode(dark: bool) -> egui::Theme {
+    if dark {
+        egui::Theme::Dark
+    } else {
+        egui::Theme::Light
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Weight {
@@ -130,20 +207,31 @@ pub fn install(ctx: &egui::Context) {
     }
     ctx.set_fonts(fonts);
 
-    let mut visuals = egui::Visuals::light();
-    visuals.override_text_color = Some(INK);
-    visuals.panel_fill = CASING;
-    visuals.window_fill = FACE;
-    visuals.extreme_bg_color = FACE;
-    visuals.faint_bg_color = INSET;
-    visuals.text_edit_bg_color = Some(FACE);
-    visuals.hyperlink_color = SIGNAL;
-    visuals.selection.bg_fill = Color32::from_rgb(250, 214, 196);
-    visuals.selection.stroke = Stroke::new(2.0_f32, SIGNAL);
-    visuals.text_cursor.stroke = Stroke::new(2.0_f32, SIGNAL);
+    for dark in [false, true] {
+        install_style(ctx, dark);
+    }
+}
+
+fn install_style(ctx: &egui::Context, dark: bool) {
+    let c = palette(dark);
+    let mut visuals = if dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+    visuals.override_text_color = Some(c.ink);
+    visuals.panel_fill = c.casing;
+    visuals.window_fill = c.face;
+    visuals.extreme_bg_color = c.face;
+    visuals.faint_bg_color = c.inset;
+    visuals.text_edit_bg_color = Some(c.face);
+    visuals.hyperlink_color = c.signal;
+    visuals.selection.bg_fill = c.selection;
+    visuals.selection.stroke = Stroke::new(2.0_f32, c.signal);
+    visuals.text_cursor.stroke = Stroke::new(2.0_f32, c.signal);
     visuals.window_corner_radius = CornerRadius::same(12);
     visuals.menu_corner_radius = CornerRadius::same(10);
-    visuals.window_stroke = Stroke::new(1.0_f32, LINE);
+    visuals.window_stroke = Stroke::new(1.0_f32, c.line);
     visuals.window_shadow = Shadow {
         offset: [0, 8],
         blur: 28,
@@ -157,11 +245,11 @@ pub fn install(ctx: &egui::Context) {
         color: Color32::from_black_alpha(26),
     };
     for (state, fill, stroke) in [
-        (&mut visuals.widgets.noninteractive, FACE, LINE),
-        (&mut visuals.widgets.inactive, FACE, LINE_STRONG),
-        (&mut visuals.widgets.hovered, INSET, TEXT_3),
-        (&mut visuals.widgets.active, INSET, SIGNAL),
-        (&mut visuals.widgets.open, INSET, LINE_STRONG),
+        (&mut visuals.widgets.noninteractive, c.face, c.line),
+        (&mut visuals.widgets.inactive, c.face, c.line_strong),
+        (&mut visuals.widgets.hovered, c.inset, c.text_3),
+        (&mut visuals.widgets.active, c.inset, c.signal),
+        (&mut visuals.widgets.open, c.inset, c.line_strong),
     ] {
         state.bg_fill = fill;
         state.weak_bg_fill = fill;
@@ -169,13 +257,13 @@ pub fn install(ctx: &egui::Context) {
         state.corner_radius = CornerRadius::same(8);
         state.expansion = 0.0;
     }
-    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, INK);
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, INK);
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, INK);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.5_f32, INK);
-    ctx.set_visuals(visuals);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, c.ink);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, c.ink);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, c.ink);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.5_f32, c.ink);
+    ctx.set_visuals_of(mode(dark), visuals);
 
-    ctx.style_mut(|style| {
+    ctx.style_mut_of(mode(dark), |style| {
         use egui::TextStyle;
         style.text_styles = [
             (TextStyle::Small, font(13.0, Weight::Regular)),
@@ -194,49 +282,56 @@ pub fn install(ctx: &egui::Context) {
     });
 }
 
-/// A white faceplate panel.
-pub fn panel() -> Frame {
+/// A faceplate panel.
+pub fn panel(ui: &Ui) -> Frame {
+    let c = colors(ui);
     Frame::new()
-        .fill(FACE)
-        .stroke(Stroke::new(1.0_f32, LINE))
+        .fill(c.face)
+        .stroke(Stroke::new(1.0_f32, c.line))
         .corner_radius(14)
         .inner_margin(Margin::same(24))
         .shadow(Shadow {
             offset: [0, 1],
             blur: 3,
             spread: 0,
-            color: Color32::from_black_alpha(14),
+            color: c.hover,
         })
 }
 
 /// The inset display window used for codes, fingerprints and timers.
-pub fn display() -> Frame {
+pub fn display(ui: &Ui) -> Frame {
+    let c = colors(ui);
     Frame::new()
-        .fill(LCD)
-        .stroke(Stroke::new(1.0_f32, LCD_EDGE))
+        .fill(c.lcd)
+        .stroke(Stroke::new(1.0_f32, c.lcd_edge))
         .corner_radius(10)
         .inner_margin(Margin::symmetric(18, 14))
 }
 
 pub fn heading(ui: &mut Ui, value: &str) {
-    ui.label(text(value, 24.0, Weight::Semibold, INK));
+    let c = colors(ui);
+    ui.label(text(value, 24.0, Weight::Semibold, c.ink));
 }
 
 pub fn title(ui: &mut Ui, value: &str) {
-    ui.label(text(value, 19.0, Weight::Semibold, INK));
+    let c = colors(ui);
+    ui.label(text(value, 19.0, Weight::Semibold, c.ink));
 }
 
 pub fn body(ui: &mut Ui, value: &str) {
-    ui.add(egui::Label::new(text(value, 15.0, Weight::Regular, TEXT_2)).wrap());
+    let c = colors(ui);
+    ui.add(egui::Label::new(text(value, 15.0, Weight::Regular, c.text_2)).wrap());
 }
 
 pub fn caption(ui: &mut Ui, value: &str) {
-    ui.add(egui::Label::new(text(value, 13.0, Weight::Regular, TEXT_3)).wrap());
+    let c = colors(ui);
+    ui.add(egui::Label::new(text(value, 13.0, Weight::Regular, c.text_3)).wrap());
 }
 
 /// A small device label inside a display window.
 pub fn display_label(ui: &mut Ui, value: &str) {
-    ui.label(text(value, 11.0, Weight::MonoBold, LCD_DIM));
+    let c = colors(ui);
+    ui.label(text(value, 11.0, Weight::MonoBold, c.lcd_dim));
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -300,10 +395,11 @@ impl<'a> Button<'a> {
     }
 
     pub fn show(self, ui: &mut Ui) -> Response {
+        let c = colors(ui);
         let size = if self.height > 40.0 { 16.0 } else { 15.0 };
         let galley =
             ui.painter()
-                .layout_no_wrap(self.label.to_owned(), font(size, Weight::Semibold), INK);
+                .layout_no_wrap(self.label.to_owned(), font(size, Weight::Semibold), c.ink);
         let icon_size = if self.height < 36.0 { 16.0 } else { 18.0 };
         let pad = if self.height < 36.0 { 11.0 } else { 16.0 };
         let mut width = galley.size().x + pad * 2.0;
@@ -326,27 +422,12 @@ impl<'a> Button<'a> {
         let pressed = self.enabled && response.is_pointer_button_down_on();
         let hover = ui.ctx().animate_bool(response.id.with("hover"), hovered);
         let (fill, fill_hover, stroke, ink) = match self.kind {
-            Kind::Primary => (SIGNAL, SIGNAL_HOVER, Color32::TRANSPARENT, Color32::WHITE),
-            Kind::Dark => (
-                INK,
-                Color32::from_rgb(45, 50, 58),
-                Color32::TRANSPARENT,
-                Color32::WHITE,
-            ),
-            Kind::Secondary => (FACE, INSET, LINE_STRONG, INK),
-            Kind::Danger => (FACE, STOP_SOFT, Color32::from_rgb(226, 170, 176), STOP),
-            Kind::Stop => (
-                STOP,
-                Color32::from_rgb(154, 28, 40),
-                Color32::TRANSPARENT,
-                Color32::WHITE,
-            ),
-            Kind::Ghost => (
-                Color32::TRANSPARENT,
-                Color32::from_black_alpha(10),
-                Color32::TRANSPARENT,
-                INK,
-            ),
+            Kind::Primary => (c.signal, c.signal_hover, Color32::TRANSPARENT, c.face),
+            Kind::Dark => (c.ink, c.ink_hover, Color32::TRANSPARENT, c.face),
+            Kind::Secondary => (c.face, c.inset, c.line_strong, c.ink),
+            Kind::Danger => (c.face, c.stop_soft, c.danger_edge, c.stop),
+            Kind::Stop => (c.stop, c.stop_hover, Color32::TRANSPARENT, c.face),
+            Kind::Ghost => (Color32::TRANSPARENT, c.hover, Color32::TRANSPARENT, c.ink),
         };
         let mut fill = lerp(fill, fill_hover, hover);
         if pressed {
@@ -374,7 +455,7 @@ impl<'a> Button<'a> {
             painter.rect_stroke(
                 rect.expand(3.0),
                 CornerRadius::same(radius.nw + 3),
-                Stroke::new(2.0_f32, SIGNAL),
+                Stroke::new(2.0_f32, c.signal),
                 StrokeKind::Inside,
             );
         }
@@ -417,19 +498,24 @@ impl<'a> Button<'a> {
 
 /// A square icon-only toolbar button with a tooltip.
 pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str, active: bool) -> Response {
+    let c = colors(ui);
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, tooltip));
     let hover = ui
         .ctx()
         .animate_bool(response.id.with("hover"), response.hovered());
-    let base = if active { INSET } else { Color32::TRANSPARENT };
-    let fill = lerp(base, Color32::from_black_alpha(14), hover);
+    let base = if active {
+        c.inset
+    } else {
+        Color32::TRANSPARENT
+    };
+    let fill = lerp(base, c.hover, hover);
     ui.painter().rect_filled(rect, 8, fill);
     if response.has_focus() {
         ui.painter().rect_stroke(
             rect.expand(2.0),
             10,
-            Stroke::new(2.0_f32, SIGNAL),
+            Stroke::new(2.0_f32, c.signal),
             StrokeKind::Inside,
         );
     }
@@ -437,7 +523,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str, active: bool) -> Resp
         ui.painter(),
         Rect::from_center_size(rect.center(), Vec2::splat(18.0)),
         icon,
-        INK,
+        c.ink,
     );
     response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -474,13 +560,19 @@ pub fn status(ui: &mut Ui, color: Color32, label: &str, pulse: bool) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         lamp(ui, color, pulse);
-        ui.label(text(label, 14.0, Weight::Semibold, color_for_text(color)));
+        ui.label(text(
+            label,
+            14.0,
+            Weight::Semibold,
+            color_for_text(ui, color),
+        ));
     });
 }
 
-/// Lamp colors are tuned for glow; text needs the darker accessible variant.
-fn color_for_text(color: Color32) -> Color32 {
-    if color == LAMP { SIGNAL } else { color }
+/// Lamp colors are tuned for glow; text needs a contrasting variant.
+fn color_for_text(ui: &Ui, color: Color32) -> Color32 {
+    let c = colors(ui);
+    if color == c.lamp { c.signal } else { color }
 }
 
 pub fn spinner(ui: &mut Ui, size: f32, color: Color32) {
@@ -503,9 +595,9 @@ pub fn spinner(ui: &mut Ui, size: f32, color: Color32) {
 
 /// A thin horizontal progress bar that drains as time runs out.
 pub fn meter(ui: &mut Ui, fraction: f32, color: Color32) {
+    let c = colors(ui);
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 4.0), Sense::hover());
-    ui.painter()
-        .rect_filled(rect, 2, Color32::from_black_alpha(18));
+    ui.painter().rect_filled(rect, 2, c.hover);
     let mut fill = rect;
     fill.set_width(rect.width() * fraction.clamp(0.0, 1.0));
     ui.painter().rect_filled(fill, 2, color);
@@ -513,6 +605,7 @@ pub fn meter(ui: &mut Ui, fraction: f32, color: Color32) {
 
 /// A toggle switch with a label to its right.
 pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, detail: &str) -> Response {
+    let c = colors(ui);
     ui.horizontal(|ui| {
         let (rect, mut response) = ui.allocate_exact_size(vec2(40.0, 24.0), Sense::click());
         if response.clicked() {
@@ -521,7 +614,7 @@ pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, detail: &str) -> Response
         }
         response.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, true, *on, label));
         let t = ui.ctx().animate_bool(response.id, *on);
-        let track = lerp(LINE_STRONG, GO, t);
+        let track = lerp(c.line_strong, c.go, t);
         ui.painter().rect_filled(rect, 12, track);
         let knob = egui::pos2(
             egui::lerp(rect.left() + 12.0..=rect.right() - 12.0, t),
@@ -529,19 +622,19 @@ pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, detail: &str) -> Response
         );
         ui.painter()
             .circle_filled(knob + vec2(0.0, 1.0), 9.0, Color32::from_black_alpha(30));
-        ui.painter().circle_filled(knob, 9.0, Color32::WHITE);
+        ui.painter().circle_filled(knob, 9.0, c.face);
         if response.has_focus() {
             ui.painter().rect_stroke(
                 rect.expand(3.0),
                 15,
-                Stroke::new(2.0_f32, SIGNAL),
+                Stroke::new(2.0_f32, c.signal),
                 StrokeKind::Inside,
             );
         }
         ui.add_space(4.0);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
-            ui.label(text(label, 15.0, Weight::Semibold, INK));
+            ui.label(text(label, 15.0, Weight::Semibold, c.ink));
             if !detail.is_empty() {
                 caption(ui, detail);
             }
@@ -559,9 +652,10 @@ pub fn banner(
     message: &str,
     contents: impl FnOnce(&mut Ui),
 ) -> bool {
+    let c = colors(ui);
     let (fill, edge, ink) = match tone {
-        Tone::Error => (STOP_SOFT, Color32::from_rgb(240, 196, 200), STOP),
-        Tone::Info => (FACE, LINE, INK),
+        Tone::Error => (c.stop_soft, c.danger_edge, c.stop),
+        Tone::Info => (c.face, c.line, c.ink),
     };
     let mut dismissed = false;
     Frame::new()
@@ -609,6 +703,7 @@ pub fn lerp(a: Color32, b: Color32, t: f32) -> Color32 {
 
 /// Draw a hairline rule across the available width.
 pub fn rule(ui: &mut Ui) {
+    let c = colors(ui);
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
-    ui.painter().rect_filled(rect, 0, LINE);
+    ui.painter().rect_filled(rect, 0, c.line);
 }

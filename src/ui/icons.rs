@@ -195,15 +195,21 @@ pub fn draw(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
 }
 
 /// The VireDesk mark: a pointer with two signal arcs, drawn to match the app icon.
-pub fn mark(painter: &Painter, rect: Rect) {
+pub fn mark(painter: &Painter, rect: Rect, edge: Option<Color32>) {
     let s = rect.width() / 256.0;
     let o = rect.min;
     let p = |x: f32, y: f32| o + vec2(x, y) * s;
-    painter.rect_filled(
-        Rect::from_min_max(p(12.0, 12.0), p(244.0, 244.0)),
-        58.0 * s,
-        Color32::from_rgb(21, 24, 29),
-    );
+    let tile = Rect::from_min_max(p(12.0, 12.0), p(244.0, 244.0));
+    let radius = 58.0 * s;
+    painter.rect_filled(tile, radius, Color32::from_rgb(21, 24, 29));
+    if let Some(color) = edge {
+        painter.rect_stroke(
+            tile,
+            radius,
+            Stroke::new(1.0_f32, color),
+            eframe::egui::StrokeKind::Inside,
+        );
+    }
     let orange = Color32::from_rgb(255, 106, 43);
     for r in [50.0_f32, 86.0] {
         let points: Vec<Pos2> = (0..=24)
