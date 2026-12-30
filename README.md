@@ -8,6 +8,8 @@ Free, open-source remote desktop for Linux and Windows. Share your screen, grant
 
 [Linux tar.gz](https://github.com/Dqrshan/viredesk/releases/latest/download/viredesk-linux-x64.tar.gz) · [Windows ZIP](https://github.com/Dqrshan/viredesk/releases/latest/download/viredesk-windows-x64.zip)
 
+![A real VireDesk session: the helper enters the code, both people compare the fingerprint, the person sharing allows full control, and the helper types into a text editor on the other computer](assets/viredesk-demo.gif)
+
 ## Start a session
 
 1. Install or extract VireDesk and open it on both computers.
