@@ -1,0 +1,105 @@
+{
+ "updated": "2026-12-31",
+ "stars": 1,
+ "forks": 1,
+ "releases": 3,
+ "downloads": [
+  {
+   "label": "Windows installer",
+   "count": 5
+  },
+  {
+   "label": "Windows portable",
+   "count": 7
+  },
+  {
+   "label": "Windows ZIP",
+   "count": 7
+  },
+  {
+   "label": "AppImage",
+   "count": 6
+  },
+  {
+   "label": "Debian package",
+   "count": 4
+  },
+  {
+   "label": "RPM package",
+   "count": 4
+  },
+  {
+   "label": "Flatpak",
+   "count": 4
+  },
+  {
+   "label": "Linux tarball",
+   "count": 6
+  }
+ ],
+ "days": [
+  {
+   "date": "2026-12-22",
+   "views": 29,
+   "viewers": 2,
+   "clones": 103,
+   "cloners": 40
+  },
+  {
+   "date": "2026-12-23",
+   "views": 3,
+   "viewers": 1,
+   "clones": 28,
+   "cloners": 16
+  },
+  {
+   "date": "2026-12-24",
+   "views": 49,
+   "viewers": 3,
+   "clones": 72,
+   "cloners": 15
+  },
+  {
+   "date": "2026-12-25",
+   "views": 0,
+   "viewers": 0,
+   "clones": 19,
+   "cloners": 11
+  },
+  {
+   "date": "2026-12-26",
+   "views": 1,
+   "viewers": 1,
+   "clones": 5,
+   "cloners": 5
+  },
+  {
+   "date": "2026-12-27",
+   "views": 13,
+   "viewers": 4,
+   "clones": 8,
+   "cloners": 4
+  },
+  {
+   "date": "2026-12-28",
+   "views": 6,
+   "viewers": 4,
+   "clones": 5,
+   "cloners": 3
+  },
+  {
+   "date": "2026-12-29",
+   "views": 9,
+   "viewers": 4,
+   "clones": 26,
+   "cloners": 12
+  },
+  {
+   "date": "2026-12-30",
+   "views": 10,
+   "viewers": 6,
+   "clones": 16,
+   "cloners": 10
+  }
+ ]
+}

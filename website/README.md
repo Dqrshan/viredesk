@@ -1,6 +1,6 @@
 # viredesk.pages.dev
 
-Static landing page in `public/`, plus one Pages Function (`functions/api/version.js`) that returns the latest release version, cached at the edge for ten minutes.
+Static landing page in `public/`, plus two Pages Functions: `functions/api/version.js` returns the latest release version (cached for ten minutes) and `functions/api/stats.js` returns the GitHub numbers.
 
 ```sh
 cd website
@@ -9,6 +9,16 @@ npx wrangler pages deploy     # manual deploy; CI deploys on every push to main
 ```
 
 Append `?scene=code|verify|allow|live` to pin one frame of the hero animation.
+
+## GitHub numbers
+
+The "Built in the open" section reads `/api/stats` (`functions/api/stats.js`), cached for an hour. Downloads, stars and forks come straight from GitHub. Views and clones are live only when the Pages secret `GITHUB_TOKEN` is set, using a fine-grained token limited to this repository with read-only "Administration" permission:
+
+```sh
+npx wrangler pages secret put GITHUB_TOKEN --project-name viredesk
+```
+
+Then redeploy. GitHub keeps only 14 days of traffic, so run `node scripts/stats.mjs` (needs `gh` with push access) and commit `public/stats.json` at least that often to keep the full history. The same file is the fallback when GitHub does not answer.
 
 ## Social preview image
 

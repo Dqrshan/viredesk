@@ -176,7 +176,247 @@ function runDemo(device) {
   reduced.addEventListener?.("change", start);
 }
 
+/* --------------------------------------------------------------- motion */
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+// Calls fn once, the first time each element scrolls into view.
+function onceVisible(elements, fn, threshold = 0.15) {
+  const io = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      io.unobserve(entry.target);
+      fn(entry.target);
+    }
+  }, { threshold });
+  elements.forEach((el) => io.observe(el));
+}
+
+function setupReveals() {
+  document.documentElement.classList.add("js");
+  onceVisible(document.querySelectorAll("[data-reveal]"), (el) => el.classList.add("in"), 0.12);
+}
+
+function setupNav() {
+  const wrap = document.querySelector(".bar-wrap");
+  const sentinel = document.querySelector(".top-sentinel");
+  if (!wrap || !sentinel) return;
+  new IntersectionObserver(([e]) => wrap.classList.toggle("stuck", !e.isIntersecting)).observe(sentinel);
+
+  const links = [...document.querySelectorAll('nav a[href^="#"]')];
+  const spy = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const link = links.find((a) => a.hash === `#${e.target.id}`);
+      link?.setAttribute("aria-current", String(e.isIntersecting));
+    }
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  links.forEach((a) => { const s = document.querySelector(a.hash); if (s) spy.observe(s); });
+}
+
+// The demo autoplays and loops. With reduced motion it waits for a click.
+function setupVideo() {
+  const frame = document.getElementById("demo-video");
+  if (frame && !reducedMotion.matches) frame.src += "&autoplay=1";
+}
+
+// Screenshots advance by themselves until the visitor picks a step.
+function setupTour() {
+  const tour = document.querySelector(".tour");
+  if (!tour) return;
+  const buttons = [...tour.querySelectorAll("button[data-shot]")];
+  const shots = [...tour.querySelectorAll(".shots img")];
+  const show = (i) => {
+    buttons.forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
+    shots.forEach((s, n) => s.classList.toggle("on", n === i));
+  };
+  let picked = reducedMotion.matches;
+  buttons.forEach((b, i) => b.addEventListener("click", () => {
+    picked = true;
+    tour.classList.remove("auto");
+    show(i);
+  }));
+  tour.addEventListener("animationend", (e) => {
+    if (e.animationName !== "fill") return;
+    show((buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true") + 1) % buttons.length);
+  });
+  new IntersectionObserver(([e]) => tour.classList.toggle("auto", e.isIntersecting && !picked), { threshold: 0.35 }).observe(tour);
+}
+
+function setupCells() {
+  for (const cell of document.querySelectorAll(".cell")) {
+    cell.addEventListener("pointermove", (e) => {
+      const r = cell.getBoundingClientRect();
+      cell.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      cell.style.setProperty("--my", `${e.clientY - r.top}px`);
+    });
+  }
+  const toggle = document.querySelector(".switch");
+  toggle?.addEventListener("click", () => toggle.setAttribute("aria-checked", String(toggle.getAttribute("aria-checked") !== "true")));
+
+  // The "relay sees" line scrambles into place when its card appears.
+  const cipher = document.getElementById("cipher");
+  if (!cipher || reducedMotion.matches) return;
+  const final = cipher.textContent;
+  const scramble = () => {
+    let frame = 0;
+    const timer = setInterval(() => {
+      frame += 1;
+      cipher.textContent = [...final].map((ch, i) =>
+        ch === " " || i < frame ? ch : "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
+      if (frame >= final.length) clearInterval(timer);
+    }, 40);
+  };
+  onceVisible([cipher], scramble, 1);
+  cipher.closest(".cell").addEventListener("pointerenter", scramble);
+}
+
+/* ---------------------------------------------------------------- stats */
+
+const day = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
+
+function countUp(el, value) {
+  if (reducedMotion.matches) { el.textContent = value; return; }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / 1100);
+    el.textContent = Math.round(value * (1 - (1 - t) ** 3));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function svg(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function drawChart(days, metric) {
+  const chart = document.getElementById("chart");
+  const readout = document.getElementById("readout");
+  const unique = metric === "views" ? "viewers" : "cloners";
+  const max = Math.max(1, ...days.map((d) => d[metric]));
+  const x = (i) => (days.length < 2 ? 0 : (i / (days.length - 1)) * 600);
+  const y = (v) => 196 - (v / max) * 188;
+  const line = days.map((d, i) => `${i ? "L" : "M"}${x(i)},${y(d[metric])}`).join("");
+
+  const root = svg("svg", { viewBox: "0 0 600 200", preserveAspectRatio: "none", "aria-hidden": "true" });
+  for (const v of [0, max / 2, max]) root.append(svg("line", { class: "grid-line", x1: 0, x2: 600, y1: y(v), y2: y(v) }));
+  const cursor = svg("line", { class: "cursor", x1: x(days.length - 1), x2: x(days.length - 1), y1: 0, y2: 196 });
+  root.append(svg("path", { class: "area", d: `${line}L600,196L0,196Z` }), svg("path", { class: "line", d: line }), cursor);
+  chart.replaceChildren(root);
+
+  const peak = days.reduce((a, b) => (b[metric] > a[metric] ? b : a));
+  chart.setAttribute("aria-label", `Daily ${metric}, ${day(days[0].date)} to ${day(days.at(-1).date)}. Peak ${peak[metric]} on ${day(peak.date)}. Use arrow keys to read each day.`);
+
+  let index = days.indexOf(peak);
+  const select = (i) => {
+    index = Math.max(0, Math.min(days.length - 1, i));
+    const d = days[index];
+    cursor.setAttribute("x1", x(index));
+    cursor.setAttribute("x2", x(index));
+    readout.textContent = `${day(d.date)}: ${d[metric]} ${metric}, ${d[unique]} unique`;
+  };
+  select(index);
+  chart.onpointermove = chart.onpointerdown = (e) => {
+    const r = chart.getBoundingClientRect();
+    select(Math.round(((e.clientX - r.left) / r.width) * (days.length - 1)));
+  };
+  chart.onkeydown = (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (move) { e.preventDefault(); select(index + move); }
+  };
+}
+
+async function loadStats() {
+  let stats = null;
+  try {
+    const response = await fetch("/api/stats");
+    if (response.ok) stats = await response.json();
+  } catch {}
+  if (!stats) {
+    const response = await fetch("/stats.json");
+    if (!response.ok) throw new Error(`stats ${response.status}`);
+    stats = await response.json();
+  }
+  if (stats.publicLive) return stats;
+
+  // GitHub often rate-limits Cloudflare's shared addresses, so ask from here.
+  try {
+    const { publicStats } = await import("/stats-lib.js");
+    const get = async (path) => {
+      const response = await fetch(`https://api.github.com/repos/${REPO}${path}`);
+      if (!response.ok) throw new Error(`GitHub ${response.status}`);
+      return response.json();
+    };
+    const [repo, releases] = await Promise.all([get(""), get("/releases?per_page=100")]);
+    Object.assign(stats, publicStats(repo, releases), { publicLive: true });
+  } catch {} // The snapshot's numbers stay.
+  return stats;
+}
+
+async function setupStats() {
+  const box = document.getElementById("stats");
+  if (!box) return;
+  const stats = await loadStats();
+
+  const sum = (key) => stats.days.reduce((n, d) => n + d[key], 0);
+  const totals = {
+    views: sum("views"),
+    clones: sum("clones"),
+    downloads: stats.downloads.reduce((n, d) => n + d.count, 0),
+    stars: stats.stars,
+    forks: stats.forks,
+  };
+
+  box.hidden = false;
+  document.getElementById("stats-fallback").hidden = true;
+  const asOf = stats.trafficUpdated || stats.updated;
+  const dated = `${day(asOf)}, ${asOf.slice(0, 4)}`;
+  document.getElementById("stats-updated").textContent =
+    stats.trafficLive ? `Updated ${dated}.` : `Traffic as of ${dated}.`;
+  document.getElementById("axis-from").textContent = day(stats.days[0].date);
+  document.getElementById("axis-to").textContent = day(stats.days.at(-1).date);
+
+  const stars = document.getElementById("nav-stars");
+  stars.textContent = `\u2605 ${stats.stars}`;
+  stars.hidden = false;
+
+  onceVisible([box.querySelector(".totals")], (list) => {
+    list.querySelectorAll("[data-total]").forEach((el) => countUp(el, totals[el.dataset.total]));
+  }, 0.4);
+
+  const most = Math.max(1, ...stats.downloads.map((d) => d.count));
+  document.getElementById("bars").replaceChildren(...[...stats.downloads].sort((a, b) => b.count - a.count).map((d) => {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    const bar = document.createElement("i");
+    const count = document.createElement("b");
+    label.textContent = d.label;
+    bar.style.width = `${(d.count / most) * 100}%`;
+    count.textContent = d.count;
+    li.append(label, bar, count);
+    return li;
+  }));
+
+  const buttons = [...box.querySelectorAll("[data-metric]")];
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === b)));
+    drawChart(stats.days, b.dataset.metric);
+  }));
+  drawChart(stats.days, "clones");
+}
+
 /* ---------------------------------------------------------------- boot */
+
+setupReveals();
+setupNav();
+setupVideo();
+setupTour();
+setupCells();
+setupStats().catch(() => {
+  // The section keeps its link to GitHub.
+});
 
 applyPlatform(detectPlatform());
 latestVersion().then(applyVersion).catch(() => {

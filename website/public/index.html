@@ -74,6 +74,8 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
+  <div class="top-sentinel" aria-hidden="true"></div>
+  <div class="bar-wrap">
   <header class="bar">
     <a class="brand" href="/" aria-label="VireDesk home">
       <img src="/favicon.svg" width="28" height="28" alt="">
@@ -82,10 +84,12 @@
     <nav aria-label="Primary">
       <a href="#how">How it works</a>
       <a href="#spec">Security</a>
+      <a href="#open">Open source</a>
       <a href="#download">Download</a>
-      <a class="nav-gh" href="https://github.com/Dqrshan/viredesk">GitHub</a>
+      <a class="nav-gh" href="https://github.com/Dqrshan/viredesk">GitHub <span class="star-count" id="nav-stars" hidden></span></a>
     </nav>
   </header>
+  </div>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
@@ -168,49 +172,117 @@
       </figure>
     </section>
 
-    <section class="how" id="how" aria-labelledby="how-title">
-      <h2 id="how-title">Three steps, both people in the loop</h2>
-      <ol class="how-list">
-        <li>
-          <span class="n">1</span>
-          <h3>Share a code</h3>
-          <p>The person who needs help chooses <em>Share my screen</em> and reads out an 8-digit code. It works once and expires after five minutes.</p>
-        </li>
-        <li>
-          <span class="n">2</span>
-          <h3>Compare the fingerprint</h3>
-          <p>Both screens show the same groups of letters and numbers. Reading them aloud proves nobody else is in the middle.</p>
-        </li>
-        <li>
-          <span class="n">3</span>
-          <h3>Choose what they can do</h3>
-          <p>View only, or full control. Control can be paused without ending the session, and <em>Stop sharing</em> disconnects at once.</p>
-        </li>
-      </ol>
+    <aside class="featured" aria-label="Press">
+      <a href="https://kachibito.net/useful-resource/viredesk">
+        <span>Featured on</span> <b>kachibito.net</b>
+        <span class="featured-note">a Japanese blog on web tools and resources</span>
+        <span class="arrow" aria-hidden="true">&#8594;</span>
+      </a>
+    </aside>
+
+    <section class="wrap demo" aria-labelledby="demo-title">
+      <h2 id="demo-title" data-reveal>Watch a real session</h2>
+      <p class="section-note" data-reveal>Code, fingerprint, approval, then the helper types on the other computer.</p>
+      <figure class="screen" data-reveal>
+        <iframe id="demo-video" src="https://www.youtube-nocookie.com/embed/uCxcTmh_LNE?controls=0&amp;mute=1&amp;loop=1&amp;playlist=uCxcTmh_LNE&amp;playsinline=1&amp;rel=0&amp;disablekb=1&amp;iv_load_policy=3" title="VireDesk: Open-Source Remote Desktop for Linux and Windows" width="960" height="540" loading="lazy" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </figure>
     </section>
 
-    <section class="spec" id="spec" aria-labelledby="spec-title">
-      <div class="spec-head">
-        <h2 id="spec-title">Built so the person sharing stays in charge</h2>
-        <p>No account, no background service, nothing listening when the app is closed. The full source is on GitHub.</p>
+    <section class="wrap how" id="how" aria-labelledby="how-title">
+      <h2 id="how-title" data-reveal>Three steps, both people in the loop</h2>
+      <div class="tour" data-reveal>
+        <ol class="tour-list">
+          <li><button type="button" aria-pressed="true" data-shot="0"><h3>Share a code</h3><p>The person who needs help chooses <em>Share my screen</em>. The app shows an 8-digit code that works once and expires after five minutes.</p><i class="tour-bar" aria-hidden="true"></i></button></li>
+          <li><button type="button" aria-pressed="false" data-shot="1"><h3>Read it out and compare</h3><p>The helper types the code. Both screens then show the same session fingerprint. Read it aloud to check nobody is in the middle.</p><i class="tour-bar" aria-hidden="true"></i></button></li>
+          <li><button type="button" aria-pressed="false" data-shot="2"><h3>Choose what they can do</h3><p>View only, or full control. You can pause control at any time, and <em>Stop sharing</em> disconnects at once.</p><i class="tour-bar" aria-hidden="true"></i></button></li>
+        </ol>
+        <div class="screen shots">
+          <img class="on" src="/media/home.webp" width="1100" height="720" loading="lazy" alt="VireDesk home screen with Share your screen and Connect to a screen">
+          <img src="/media/waiting.webp" width="1100" height="720" loading="lazy" alt="VireDesk showing invite code 4821-0937 and waiting for the helper">
+          <img src="/media/approval.webp" width="1100" height="720" loading="lazy" alt="VireDesk asking the host to choose view only, full control or decline">
+        </div>
       </div>
-      <dl class="sheet">
-        <div><dt>Encryption</dt><dd>End to end, Noise protocol with ChaCha20-Poly1305. The relay forwards only scrambled data.</dd></div>
-        <div><dt>Consent</dt><dd>Both people confirm the fingerprint, then the host approves view only or control.</dd></div>
-        <div><dt>Control</dt><dd>Pause or restore mouse and keyboard mid-session. F12 hands input back to the helper’s own computer.</dd></div>
-        <div><dt>Shortcuts</dt><dd>Ctrl+C, Ctrl+V and other combinations reach the remote computer. On Windows, so do the Windows key and Alt+Tab.</dd></div>
-        <div><dt>Clipboard</dt><dd>Pasted text goes to the remote computer. Text copied there comes back only if the host turns it on.</dd></div>
-        <div><dt>Relay</dt><dd>A relay in Mumbai is set up by default. You can also <a href="https://github.com/Dqrshan/viredesk/blob/main/docs/building.md">run your own</a> with Node.js or Cloudflare Workers.</dd></div>
-        <div><dt>Platforms</dt><dd>Windows x64. Linux x64 on X11 and Wayland (PipeWire).</dd></div>
-        <div><dt>Licence</dt><dd>MIT. Free for personal and commercial use.</dd></div>
-      </dl>
     </section>
 
-    <section class="download" id="download" aria-labelledby="download-title">
-      <h2 id="download-title">Download</h2>
+    <section class="wrap spec" id="spec" aria-labelledby="spec-title">
+      <h2 id="spec-title" data-reveal>Built so the person sharing stays in charge</h2>
+      <p class="section-note" data-reveal>No account, no background service, nothing listening when the app is closed.</p>
+      <div class="bento">
+        <article class="cell c4" data-reveal>
+          <h3>Encrypted end to end</h3>
+          <p>Noise protocol with ChaCha20-Poly1305. The relay forwards only scrambled data.</p>
+          <div class="cipher" aria-hidden="true"><span>you type</span><b>reset my printer</b><span>the relay sees</span><b id="cipher">9f2c a41e 07bd 5c88 e3a0 1d6f</b></div>
+        </article>
+        <article class="cell c2" data-reveal>
+          <h3>Consent you can revoke</h3>
+          <p>Confirm the fingerprint, approve access, then pause mouse and keyboard whenever you like.</p>
+          <button type="button" class="switch" role="switch" aria-checked="true"><span class="knob" aria-hidden="true"></span>Allow mouse and keyboard</button>
+          <small class="try">A preview of the in-app switch</small>
+        </article>
+        <article class="cell c3" data-reveal>
+          <h3>Your relay or ours</h3>
+          <p>A relay in Mumbai is set up by default. You can <a href="https://github.com/Dqrshan/viredesk/blob/main/docs/building.md">run your own</a> with Node.js or Cloudflare Workers.</p>
+          <div class="route" aria-hidden="true"><span>You</span><i></i><span>Relay</span><i></i><span>Helper</span></div>
+        </article>
+        <article class="cell c3" data-reveal>
+          <h3>Shortcuts go through</h3>
+          <p>Key combinations reach the remote computer. On Windows viewers, so do the Windows key and Alt+Tab. F12 gives input back.</p>
+          <div class="keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>C</kbd><kbd>Alt</kbd><kbd>Tab</kbd><kbd>F12</kbd></div>
+        </article>
+        <article class="cell c2" data-reveal>
+          <h3>Careful clipboard</h3>
+          <p>Pasted text goes to the remote computer. Text copied there comes back only if the host turns it on.</p>
+        </article>
+        <article class="cell c2 lcd-cell" data-reveal>
+          <h3>Linux and Windows</h3>
+          <p>Windows x64. Linux x64 on X11 and native Wayland, using PipeWire.</p>
+        </article>
+        <article class="cell c2 ink-cell" data-reveal>
+          <h3>MIT licensed</h3>
+          <p>Free for personal and commercial use. Every line is <a href="https://github.com/Dqrshan/viredesk">on GitHub</a>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap open" id="open" aria-labelledby="open-title">
+      <h2 id="open-title" data-reveal>Built in the open</h2>
+      <p class="section-note" data-reveal>A young project, with its real GitHub numbers. <span id="stats-updated"></span></p>
+      <div id="stats" hidden>
+        <dl class="totals" data-reveal>
+          <div><dt>Repository views</dt><dd data-total="views">0</dd></div>
+          <div><dt>Git clones</dt><dd data-total="clones">0</dd></div>
+          <div><dt>Release downloads</dt><dd data-total="downloads">0</dd></div>
+          <div><dt>Stars</dt><dd data-total="stars">0</dd></div>
+          <div><dt>Forks</dt><dd data-total="forks">0</dd></div>
+        </dl>
+        <div class="charts">
+          <figure class="panel" data-reveal>
+            <figcaption>
+              <h3>Daily traffic</h3>
+              <span class="seg" role="group" aria-label="Metric">
+                <button type="button" aria-pressed="true" data-metric="clones">Clones</button>
+                <button type="button" aria-pressed="false" data-metric="views">Views</button>
+              </span>
+            </figcaption>
+            <p class="readout" id="readout" aria-live="polite"></p>
+            <div class="chart" id="chart" tabindex="0" role="img"></div>
+            <p class="axis"><span id="axis-from"></span><span id="axis-to"></span></p>
+          </figure>
+          <figure class="panel" data-reveal>
+            <figcaption><h3>Downloads by package</h3></figcaption>
+            <ul class="bars" id="bars"></ul>
+          </figure>
+        </div>
+        <p class="fineprint">Traffic is as reported by GitHub and clone counts include automated clones. Downloads exclude checksum and licence files.</p>
+      </div>
+      <p id="stats-fallback"><a href="https://github.com/Dqrshan/viredesk">See the project on GitHub</a></p>
+    </section>
+
+    <section class="wrap download" id="download" aria-labelledby="download-title">
+      <h2 id="download-title" data-reveal>Download</h2>
       <p class="download-note"><span id="download-version">The latest release</span> for Windows and Linux. Portable builds run without installing.</p>
       <div class="dl-groups">
-        <div class="dl" data-os="windows">
+        <div class="dl" data-reveal data-os="windows">
           <h3>Windows <small>x64</small></h3>
           <ul>
             <li><a data-asset="VireDesk-{v}-x64.msi" href="https://github.com/Dqrshan/viredesk/releases/latest">Installer <span>.msi</span></a></li>
@@ -218,7 +290,7 @@
             <li><a data-asset="viredesk-windows-x64.zip" href="https://github.com/Dqrshan/viredesk/releases/latest">Portable archive <span>.zip</span></a></li>
           </ul>
         </div>
-        <div class="dl" data-os="linux">
+        <div class="dl" data-reveal data-os="linux">
           <h3>Linux <small>x64</small></h3>
           <ul>
             <li><a data-asset="VireDesk-{v}-x86_64.AppImage" href="https://github.com/Dqrshan/viredesk/releases/latest">AppImage <span>.AppImage</span></a></li>
@@ -230,6 +302,17 @@
         </div>
       </div>
       <p class="fineprint">Both computers need the same VireDesk version. Checksums are listed with each <a href="https://github.com/Dqrshan/viredesk/releases/latest">release</a>.</p>
+    </section>
+
+    <section class="wrap faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" data-reveal>Questions</h2>
+      <div class="faq-list" data-reveal>
+        <details name="faq"><summary>Is it really free?</summary><p>Yes. VireDesk is MIT licensed, for personal and commercial use.</p></details>
+        <details name="faq"><summary>Do I need an account?</summary><p>No. Each session starts with a one-time 8-digit code.</p></details>
+        <details name="faq"><summary>Does it work on macOS or phones?</summary><p>Not yet. VireDesk runs on Windows x64 and Linux x64.</p></details>
+        <details name="faq"><summary>Does it work on Wayland?</summary><p>Yes. Approve the monitor in your desktop’s permission dialog. Control needs the compositor’s RemoteDesktop portal, and on GNOME you also enable Allow Remote Interaction.</p></details>
+        <details name="faq"><summary>Do I have to install it?</summary><p>No. The portable builds run without installing. The Linux download needs the PipeWire runtime.</p></details>
+      </div>
     </section>
   </main>
 
