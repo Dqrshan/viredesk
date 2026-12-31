@@ -31,3 +31,14 @@ google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 \
 ```
 
 Search Console verification uses the `google-site-verification` meta tag in `public/index.html`. Submit `https://viredesk.pages.dev/sitemap.xml` after verifying.
+
+## README banner
+
+`docs/banner.webp` (1600 × 533) is rendered from `og/banner.html`:
+
+```sh
+google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+  --allow-file-access-from-files --window-size=1600,533 --virtual-time-budget=3000 \
+  --screenshot=/tmp/banner.png "file://$PWD/og/banner.html"
+magick /tmp/banner.png -quality 92 ../docs/banner.webp
+```

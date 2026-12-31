@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Source for docs/banner.webp, the README banner. Render: see website/README.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Geist"; font-weight: 300; src: url("../public/fonts/geist-300.woff2"); }
+  @font-face { font-family: "Geist"; font-weight: 400; src: url("../public/fonts/geist-400.woff2"); }
+  @font-face { font-family: "Geist"; font-weight: 500; src: url("../public/fonts/geist-500.woff2"); }
+  @font-face { font-family: "Serif"; font-style: italic; src: url("../public/fonts/instrument-serif-italic.woff2"); }
+  @font-face { font-family: "Hand"; font-weight: 500; src: url("../public/fonts/caveat-500.woff2"); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 533px; overflow: hidden; }
+  body { position: relative; background: #f6f4f0; color: #1b1917; font: 400 24px/1.45 "Geist"; }
+  .scenery { position: absolute; left: 0; bottom: -100px; width: 1600px; height: 420px; object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; }
+  .copy { position: absolute; left: 76px; top: 48px; }
+  .brand { display: flex; align-items: center; gap: 14px; font: 500 34px/1 "Geist"; letter-spacing: -0.02em; }
+  .brand img { width: 50px; height: 50px; }
+  h1 { margin-top: 30px; font: 300 76px/1.04 "Geist"; letter-spacing: -0.04em; white-space: nowrap; }
+  h1 em { font-family: "Serif"; font-weight: 400; font-size: 1.12em; letter-spacing: -0.01em; color: #b9400d; }
+  .sub { margin-top: 18px; color: #3f3b36; }
+  /* The real app home screen, cropped to its main panel. */
+  .device { position: absolute; right: 56px; top: 92px; padding: 10px; border-radius: 26px; background: rgba(255,255,255,.65); box-shadow: 0 34px 70px -30px rgba(27,25,23,.5); }
+  .crop { width: 770px; height: 255px; border-radius: 16px; overflow: hidden; background: #fff; }
+  .crop img { display: block; width: 962.5px; margin: -147px 0 0 -96.25px; }
+  .note { position: absolute; right: 70px; top: 36px; font: 500 30px/1 "Hand"; transform: rotate(3deg); }
+  .note svg { position: absolute; right: 100%; top: 22px; width: 62px; height: 34px; margin-right: 10px; transform: scaleX(-1); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+  <img class="scenery" src="../public/media/scenery.webp" alt="">
+  <div class="copy">
+    <div class="brand"><img src="../public/favicon.svg" alt="">VireDesk</div>
+    <h1>Remote help,<br>with your <em>say-so.</em></h1>
+    <p class="sub">Open-source remote desktop for Linux and Windows.<br>End-to-end encrypted, and you approve every session.</p>
+  </div>
+  <p class="note">nothing shared until you say yes<svg viewBox="0 0 62 34"><path d="M4 4c8 18 26 26 52 22m-9-7 10 7-11 5"/></svg></p>
+  <div class="device"><div class="crop"><img src="../public/media/home.webp" alt=""></div></div>
+</body>
+</html>
