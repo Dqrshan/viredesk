@@ -90,11 +90,17 @@ p { margin: 0; text-wrap: pretty; }
 nav { display: flex; gap: 28px; font-weight: 500; font-size: 15px; }
 nav a { text-decoration: none; color: var(--text-2); }
 nav a:hover { color: var(--ink); }
-.nav-gh { color: var(--ink); }
-.bar .button.dark { height: 40px; padding: 0 18px; font-size: 14px; }
+.actions { display: flex; align-items: center; gap: 8px; }
+.bar .button { height: 40px; padding: 0 18px; font-size: 14px; }
+.bar .button.gh { gap: 10px; padding: 0 12px; min-width: 40px; border: 1px solid var(--line); }
+.button.gh svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.button.gh:hover svg { transform: none; }
+.star-count { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.star-count[hidden] { display: none; }
+.button.gh .star-count svg { width: 14px; height: 14px; color: #c98a00; }
 
 @media (max-width: 720px) {
-  nav a:not(.nav-gh) { display: none; }
+  nav a { display: none; }
 }
 
 /* ----------------------------------------------------------------- hero */
@@ -292,11 +298,10 @@ section[id] { scroll-margin-top: 64px; }
 .bar-wrap.stuck .bar { background: rgba(255,255,255,.82); backdrop-filter: blur(16px) saturate(1.5); border-color: var(--line); box-shadow: var(--lift); }
 nav { align-items: center; }
 nav a { transition: color var(--fast) var(--ease); }
-nav a:not(.nav-gh) { position: relative; }
-nav a:not(.nav-gh)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; background: var(--signal); transform: scaleX(0); transform-origin: left; transition: transform var(--medium) var(--ease); }
+nav a { position: relative; }
+nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px; background: var(--signal); transform: scaleX(0); transform-origin: left; transition: transform var(--medium) var(--ease); }
 nav a:hover::after, nav a[aria-current="true"]::after { transform: scaleX(1); }
 nav a[aria-current="true"] { color: var(--ink); }
-.star-count { font: 600 12px/1 var(--mono); color: var(--text-3); margin-left: 6px; }
 
 /* --------------------------------------------------------------- motion */
 

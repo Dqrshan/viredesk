@@ -275,6 +275,8 @@ function setupCells() {
 
 /* ---------------------------------------------------------------- stats */
 
+const MIN_STARS = 10; // fewer than this and the header shows only the GitHub mark
+
 const day = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
 
 function countUp(el, value) {
@@ -382,8 +384,9 @@ async function setupStats() {
   document.getElementById("axis-to").textContent = day(stats.days.at(-1).date);
 
   const stars = document.getElementById("nav-stars");
-  stars.textContent = `\u2605 ${stats.stars}`;
-  stars.hidden = false;
+  stars.querySelector("span").textContent = stats.stars;
+  stars.hidden = stats.stars < MIN_STARS;
+  if (!stars.hidden) stars.closest("a").setAttribute("aria-label", `VireDesk on GitHub, ${stats.stars} stars`);
 
   onceVisible([box.querySelector(".totals")], (list) => {
     list.querySelectorAll("[data-total]").forEach((el) => countUp(el, totals[el.dataset.total]));
