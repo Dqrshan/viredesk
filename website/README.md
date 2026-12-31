@@ -18,7 +18,7 @@ The "Built in the open" section reads `/api/stats` (`functions/api/stats.js`), c
 npx wrangler pages secret put GITHUB_TOKEN --project-name viredesk
 ```
 
-Then redeploy. GitHub keeps only 14 days of traffic, so run `node scripts/stats.mjs` (needs `gh` with push access) and commit `public/stats.json` at least that often to keep the full history. The same file is the fallback when GitHub does not answer.
+Then redeploy. GitHub keeps only 14 days of traffic, so the function saves every day it sees in the `STATS` KV namespace (bound in `wrangler.jsonc`). It writes only when someone requests `/api/stats`, so `.github/workflows/stats.yml` requests it once a day. `public/stats.json` is the fallback when GitHub or KV does not answer, and `node scripts/stats.mjs` refreshes it (needs `gh` with push access).
 
 ## Social preview image
 

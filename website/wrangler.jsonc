@@ -2,5 +2,7 @@
   "$schema": "../relay/node_modules/wrangler/config-schema.json",
   "name": "viredesk",
   "pages_build_output_dir": "./public",
-  "compatibility_date": "2026-12-01"
+  "compatibility_date": "2026-12-01",
+  // Daily traffic history, which GitHub drops after 14 days.
+  "kv_namespaces": [{ "binding": "STATS", "id": "e4539494f82c4e6cb7ba7a707b67545f" }]
 }

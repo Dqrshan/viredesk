@@ -1,0 +1,16 @@
+name: Record traffic history
+
+# /api/stats saves GitHub's 14-day traffic window into Cloudflare KV when requested.
+# Requesting it daily keeps the history complete on days without visitors.
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: curl --fail --silent --show-error --retry 3 https://viredesk.pages.dev/api/stats > /dev/null
