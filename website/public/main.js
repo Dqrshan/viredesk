@@ -76,6 +76,7 @@ function runDemo(device) {
   const stage = device.querySelector(".stage");
   const pointer = device.querySelector(".pointer");
   const code = device.querySelector("#code");
+  const echo = device.querySelector("#code2"); // the helper's field
   const clock = device.querySelector("#clock");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let timers = [];
@@ -106,6 +107,8 @@ function runDemo(device) {
 
   function typeCode() {
     code.textContent = "";
+    echo.textContent = "\u00a0";
+    [...CODE].forEach((_, i) => later(1700 + i * 130, () => { echo.textContent = CODE.slice(0, i + 1); }));
     const caret = document.createElement("span");
     caret.className = "caret";
     [...CODE].forEach((ch, i) => later(260 + i * 110, () => {
@@ -151,7 +154,7 @@ function runDemo(device) {
     if (SCENES.includes(pinned)) {
       clear();
       show(pinned);
-      code.textContent = CODE;
+      code.textContent = echo.textContent = CODE;
       clock.textContent = "03:17";
       if (pinned === "verify") later(0, () => pointAt('[data-target="match"]'));
       if (pinned === "allow") later(0, () => pointAt('[data-target="view"]'));
@@ -160,7 +163,7 @@ function runDemo(device) {
     if (reduced.matches) {
       clear();
       show("code");
-      code.textContent = CODE;
+      code.textContent = echo.textContent = CODE;
       return;
     }
     cycle();
