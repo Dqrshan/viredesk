@@ -6,7 +6,7 @@ Security fixes go into the [latest release](https://github.com/Dqrshan/viredesk/
 
 ## Report a vulnerability
 
-Do not open a public issue. Email **hello@drshn.tech** with the subject `VireDesk security`.
+Do not open a public issue. [Report it privately on GitHub](https://github.com/Dqrshan/viredesk/security/advisories/new), or email **hello@drshn.tech** with the subject `VireDesk security`.
 
 Include what you can of:
 
