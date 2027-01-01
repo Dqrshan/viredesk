@@ -250,10 +250,10 @@ fn native_button(button: PointerButton) -> Button {
     }
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 struct Source(xcap::Monitor);
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 impl Source {
     fn new() -> Result<Self> {
         let monitor = xcap::Monitor::all()?

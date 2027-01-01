@@ -292,7 +292,10 @@ fn keycode(key: Key, physical: Option<Key>) -> Option<enigo::Key> {
         Key::Backspace => Native::Backspace,
         Key::Enter => Native::Return,
         Key::Space => Native::Space,
+        #[cfg(not(target_os = "macos"))]
         Key::Insert => Native::Insert,
+        #[cfg(target_os = "macos")]
+        Key::Insert => return None,
         Key::Delete => Native::Delete,
         Key::Home => Native::Home,
         Key::End => Native::End,
